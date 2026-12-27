@@ -1,17 +1,20 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    // O cliente Android não escreve progresso competitivo diretamente.
+    // O servidor usa Firebase Admin SDK e ignora estas regras.
     match /users/{userId} {
-      allow create: if request.auth != null
-        && request.auth.uid == userId
-        && request.resource.data.uid == request.auth.uid
-        && request.resource.data.keys().hasOnly(['uid', 'email', 'displayName', 'createdAt', 'updatedAt']);
       allow read: if request.auth != null && request.auth.uid == userId;
-      allow update: if request.auth != null
+      allow create, update: if request.auth != null
         && request.auth.uid == userId
-        && request.resource.data.uid == resource.data.uid
-        && request.resource.data.keys().hasOnly(['uid', 'email', 'displayName', 'createdAt', 'updatedAt']);
-      allow delete: if request.auth != null && request.auth.uid == userId;
+        && request.resource.data.keys().hasOnly(['uid','email','displayName','createdAt','updatedAt']);
+      allow delete: if false;
     }
+    match /friendships/{id} { allow read, write: if false; }
+    match /friendRequests/{id} { allow read, write: if false; }
+    match /clubs/{id} { allow read, write: if false; }
+    match /clubMembers/{id} { allow read, write: if false; }
+    match /tournaments/{id} { allow read, write: if false; }
+    match /seasons/{id} { allow read, write: if false; }
   }
 }
