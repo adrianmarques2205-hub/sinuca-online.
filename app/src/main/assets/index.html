@@ -266,10 +266,10 @@ for(let i=0;i<balls.length;i++){
  }
  if(pocketed)continue;
  // Rebote nas borrachas: restituição normal e atrito tangencial.
- if(b.x<T.x+R){b.x=T.x+R;b.vx=Math.abs(b.vx)*railE;b.vy*=railGrip}
- if(b.x>T.x+T.w-R){b.x=T.x+T.w-R;b.vx=-Math.abs(b.vx)*railE;b.vy*=railGrip}
- if(b.y<T.y+R){b.y=T.y+R;b.vy=Math.abs(b.vy)*railE;b.vx*=railGrip}
- if(b.y>T.y+T.h-R){b.y=T.y+T.h-R;b.vy=-Math.abs(b.vy)*railE;b.vx*=railGrip}
+ if(b.x<T.x+R){b.x=T.x+R;if(Math.abs(b.vx)>100)sound('rail',Math.min(1.7,Math.abs(b.vx)/900));b.vx=Math.abs(b.vx)*railE;b.vy*=railGrip}
+ if(b.x>T.x+T.w-R){b.x=T.x+T.w-R;if(Math.abs(b.vx)>100)sound('rail',Math.min(1.7,Math.abs(b.vx)/900));b.vx=-Math.abs(b.vx)*railE;b.vy*=railGrip}
+ if(b.y<T.y+R){b.y=T.y+R;if(Math.abs(b.vy)>100)sound('rail',Math.min(1.7,Math.abs(b.vy)/900));b.vy=Math.abs(b.vy)*railE;b.vx*=railGrip}
+ if(b.y>T.y+T.h-R){b.y=T.y+T.h-R;if(Math.abs(b.vy)>100)sound('rail',Math.min(1.7,Math.abs(b.vy)/900));b.vy=-Math.abs(b.vy)*railE;b.vx*=railGrip}
 }
 // Resolver contatos com massas iguais; impulso só quando as bolas se aproximam.
 for(let i=0;i<balls.length;i++){
