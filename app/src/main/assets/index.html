@@ -241,3 +241,10 @@ function onlineStatus(t){const e=document.getElementById('onlineStatus');if(e)e.
 #panelContent button{min-height:42px;cursor:pointer}
 #panelContent .shopAction,#panelContent .cueShopGrid button{width:100%;min-height:42px}
 #mainMenu .menuHero{pointer-events:auto!important;touch-action:manipulation!important}
+
+/* Libera gestos nas telas de navegação; a mesa continua com toque controlado no canvas. */
+html,body{touch-action:pan-x pan-y!important}
+#mainMenu{touch-action:pan-y!important}
+#mainMenu .menuGrid{touch-action:pan-x!important}
+#loginScreen{touch-action:pan-y!important}
+#app,#game{touch-action:none}
