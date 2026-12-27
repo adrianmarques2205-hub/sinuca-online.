@@ -18,7 +18,7 @@ const PORT=Number(process.env.PORT)||8080;
 const MAX_BODY=24*1024,MAX_WS=32*1024;
 const rooms=new Map(),queue=[];
 const catalog={
- cues:[['Taco Clássico',0],['Taco de Carvalho',500],['Taco Rubi',1200],['Taco Lendário',2500],['Taco Dragão',4000],['Taco Neon',6000],['Taco Carbono',8500],['Taco Fênix',12000],['Taco Safira',18000],['Taco Imperial',25000],['Taco Prisma',32000],['Taco Eclipse',38000],['Taco Tempestade',46000],['Taco Cósmico',55000]].map(([name,price])=>({id:name.toLowerCase().replace(/[^a-z0-9]+/g,'_'),name,price})),
+ cues:[['Taco Clássico',0],['Taco de Carvalho',500],['Taco Rubi',1200],['Taco Lendário',2500],['Taco Dragão',4000],['Taco Neon',6000],['Taco Carbono',8500],['Taco Fênix',12000],['Taco Safira',18000],['Taco Imperial',25000],['Taco Prisma',32000],['Taco Eclipse',38000],['Taco Tempestade',46000],['Taco Cósmico',55000]].map(([name,price])=>({id:name.normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'_'),name,price})),
  cloths:[['Verde Clássico',0],['Azul Torneio',900],['Vermelho Rubi',1400],['Verde Floresta',1800],['Azul Royal',2400],['Roxo Noturno',3200],['Bordô Premium',4200],['Carvão',5000],['Gelo Ártico',6200],['Jade Imperial',7400],['Magma',8600],['Nebulosa',9800]].map(([name,price])=>({id:name.toLowerCase().replace(/[^a-z0-9]+/g,'_'),name,price})),
  tables:[['Brasil',0],['EUA',2150],['Japão',2800],['México',3450],['França',4100],['Reino Unido',4750],['Diamante',5400],['Vulcânica',6050],['Glacial',6700],['Cósmica',7350]].map(([name,price])=>({id:name.toLowerCase().replace(/[^a-z0-9]+/g,'_'),name,price}))
 };
