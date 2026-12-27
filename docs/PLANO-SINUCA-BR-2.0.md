@@ -1,30 +1,34 @@
-# Sinuca BR 2.0 — plano de entrega
+# Sinuca BR 2.0 — Arena Edition
 
-## Objetivo
-Preparar uma atualização ampla do mesmo aplicativo, preservando o identificador do pacote e a configuração de assinatura já utilizada. A mesa mantém exatamente as dimensões, proporção e layout atuais.
+## Direção da atualização
+A versão 2.0 passa a ser uma reformulação ampla da experiência do Sinuca BR, com identidade visual própria de salão/arena premium. A geometria da mesa de jogo permanece inalterada: mesmas dimensões, proporção, posição e quantidade de caçapas.
 
-## Escopo da versão 2.0
-- Corrigir navegação, botões, loja, perfil e fluxo de entrada nas partidas.
-- Revisar renderização da mesa, especialmente o defeito relatado no lado esquerdo, sem deslocar bordas ou caçapas.
-- Corrigir alinhamento, posição, escala e controle do taco.
-- Melhorar física, mira, potência, efeitos, colisões e animações.
-- Consolidar perfil local e progressão; conectar autenticação e persistência Firebase somente após validar configuração e regras.
-- Melhorar loja de demonstração, inventário, personalização e melhorias dos tacos.
-- Preparar fluxo de amigos/salas online; só anunciar matchmaking, ranking e torneios como ativos quando servidor e persistência estiverem implementados e testados.
-- Preparar missões, recompensas e estatísticas com validação no servidor quando aplicável.
-- Melhorar interface para telas Android e acessibilidade de toque.
+## Entregas visuais já aplicadas no branch
+- Nova identidade visual escura em verde-esmeralda, madeira e dourado suave.
+- Nova arte vetorial original de abertura e destaque do menu, com mesa, bolas e iluminação de salão.
+- Redesenho responsivo da tela de entrada, cabeçalho, cartões de navegação, painéis, login e HUD.
+- Organização dos cartões de menu em grade adaptável para celular, tablet e paisagem, com rolagem vertical quando necessário.
+- Melhor contraste, hierarquia tipográfica, estados de toque, bordas e profundidade dos componentes.
+- Controle de som no menu, com preferência salva no aparelho.
+- Efeitos sonoros sintetizados para interface, tacada, colisão entre bolas, rebote nas tabelas e encaçapamento.
+- Melhorias de acabamento da mesa, bolas e taco preservadas, sem alterar a área de jogo.
 
-## Regras de segurança e lançamento
-- Não copiar código, marca, imagens, sons, modelos 3D, animações ou outros ativos proprietários do 8 Ball Pool.
-- Usar referências apenas para entender categorias de funcionalidades e criar implementação e identidade visual próprias.
-- Não habilitar compras reais até integrar Google Play Billing e validação segura no servidor.
-- Não alterar applicationId, package name ou assinatura estável.
-- Incrementar versionCode e versionName somente na build de lançamento 2.0, após as correções e testes.
-- Não declarar recursos online como concluídos sem testes reais entre dispositivos.
+## Próximas frentes da atualização completa
+1. Revisar a experiência de partida: placar, vez do jogador, força, mira, efeitos e retorno visual de faltas/vitórias.
+2. Testar e corrigir navegação de todos os botões, loja, perfil, treino e telas de configuração.
+3. Revisar a renderização da mesa e o defeito relatado na lateral esquerda em diferentes proporções de tela.
+4. Ajustar o comportamento do taco e dos gestos de toque em aparelhos Android.
+5. Refinar animações, transições, efeitos de colisão e áudio após teste em aparelho.
+6. Validar autenticação Firebase, persistência e recursos online. Não anunciar matchmaking, ranking ou torneios como ativos sem teste real entre dispositivos.
+7. Manter loja como demonstração até integrar Google Play Billing e validação segura no servidor.
 
-## Etapas de validação
-1. Reproduzir e corrigir o bug visual/funcional do lado esquerdo da mesa.
-2. Corrigir e testar o taco e os controles de toque.
-3. Testar todos os botões e telas no Android.
-4. Validar Firebase e servidor online, identificando claramente o que está ativo e o que permanece em preparação.
-5. Compilar APK, verificar pacote/assinatura e entregar para teste sem pedir desinstalação antecipada da versão instalada.
+## Compatibilidade e lançamento
+- Manter o applicationId atual e a identidade do aplicativo.
+- Não trocar a chave de assinatura usada nas builds existentes.
+- A versão de desenvolvimento está marcada como 2.0 / versionCode 26; não publicar ou recomendar instalação por cima da versão anterior sem conferir assinatura e pacote do APK instalado.
+- Não pedir desinstalação antecipada.
+- Build gerado não significa teste em aparelho. Registrar separadamente compilação, artefato e validação real.
+
+## Regras de conteúdo
+- Criar arte, código, sons e interface próprios.
+- Não copiar código, marca, imagens, sons, modelos 3D, animações ou outros ativos proprietários de jogos de terceiros.
