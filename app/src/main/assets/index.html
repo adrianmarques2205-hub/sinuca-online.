@@ -468,6 +468,23 @@ html,body{background:radial-gradient(ellipse at 50% -15%,#25483a 0%,#0b1915 48%,
 .lobbyTableCard:active{transform:translateY(-2px) scale(.985);filter:brightness(1.12)}
 .lobbyFeatureActions button{transition:transform .16s ease,filter .16s ease}
 .lobbyFeatureActions button:active{transform:scale(.97);filter:brightness(1.12)}
+
+/* Paisagem: lobby compacto sem rolagem; opções secundárias ficam no painel MAIS. */
+.arenaBottomNav{grid-template-columns:repeat(5,minmax(0,1fr))!important}
+@media(max-height:620px){
+ #mainMenu{gap:7px!important;padding:7px 12px max(6px,env(safe-area-inset-bottom))!important}
+ #mainMenu .lobbyWelcome,#mainMenu .lobbyQuickActions,#mainMenu .menuGrid{display:none!important}
+ #mainMenu .lobbyFeature{min-height:112px!important;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)}
+ #mainMenu .lobbyFeatureArt{min-height:112px!important}
+ #mainMenu .lobbyFeatureInfo{padding:8px 10px!important}
+ #mainMenu .lobbyFeatureInfo h2{font-size:21px!important}
+ #mainMenu .lobbyFeatureInfo p{margin-bottom:6px!important}
+ #mainMenu .lobbyFeatureActions button{min-height:31px!important;padding:6px 9px!important}
+ #mainMenu .lobbySectionHead{padding-top:0}
+ #mainMenu .lobbyTableCard{min-height:80px!important}
+ #mainMenu .lobbyTableCard .lobbyMiniTable{height:35px!important}
+ #mainMenu .arenaBottomNav{min-height:49px!important;margin-top:auto}
+}
 </style><script>
 (function(){
   var shown=false;
@@ -495,7 +512,7 @@ html,body{background:radial-gradient(ellipse at 50% -15%,#25483a 0%,#0b1915 48%,
 <div class="lobbyTableRail" id="lobbyTableRail" aria-label="Mesas disponíveis"></div>
 <div class="lobbyQuickActions"><button data-page="practice"><span>🎯</span><b>TREINO</b></button><button data-page="shop-tables"><span>🛍️</span><b>LOJA DE MESAS</b></button><button data-page="events"><span>🏆</span><b>TORNEIOS</b></button><button data-page="missions"><span>🎁</span><b>RECOMPENSAS</b></button></div>
 <div class="menuGrid"><button class="menuTile" data-page="cues"><b>🎱 MEUS TACOS</b>Equipar e escolher taco</button><button class="menuTile" data-page="shop"><b>🛒 LOJA</b>Ver tacos disponíveis</button><button class="menuTile" data-page="profile"><b>👤 PERFIL</b>Seu jogador e estatísticas</button><button class="menuTile" data-page="friends"><b>👥 AMIGOS</b>Jogar com amigos</button><button class="menuTile" data-page="tables"><b>🌍 MESAS DO MUNDO</b>Temas de países</button><button class="menuTile" data-page="clubs"><b>🏅 CLUBES</b>Clubes e chat</button><button class="menuTile" data-page="modes"><b>🎱 MODOS</b>8 e 9 bolas</button><button class="menuTile" data-page="boxes"><b>🎁 CAIXAS</b>Recompensas</button></div>
-<nav class="arenaBottomNav" aria-label="Navegação principal"><button data-page="home"><span>⌂</span>INÍCIO</button><button data-page="shop"><span>🛒</span>LOJA</button><button data-page="cues"><span>🎱</span>TACOS</button><button data-page="profile"><span>👤</span>PERFIL</button></nav>
+<nav class="arenaBottomNav" aria-label="Navegação principal"><button data-page="home"><span>☰</span>MAIS</button><button data-page="shop"><span>🛒</span>LOJA</button><button data-page="cues"><span>🎱</span>TACOS</button><button data-page="friends"><span>⚔️</span>ONLINE</button><button data-page="profile"><span>👤</span>PERFIL</button></nav>
 </section><div id="app"><div class="top"><div class="brand">🎱 SINUCA BR</div><div class="score" id="score">JOGADOR 1 · 0 TACADAS</div><div class="matchPlayerHud" aria-label="Placar da partida"><div class="matchPlayerCard active" id="playerOneCard"><span class="matchAvatar">🎱</span><span class="matchPlayerInfo"><b id="playerOneName">JOGADOR 1</b><small id="playerOneGroup">GRUPO ABERTO</small></span><strong id="playerOneScore">0</strong></div><div class="matchCenter"><small>PARTIDA</small><b id="matchTurnLabel">SUA VEZ</b><span id="matchBallCount">16 BOLAS</span></div><div class="matchPlayerCard" id="playerTwoCard"><span class="matchAvatar opponent">👤</span><span class="matchPlayerInfo"><b id="playerTwoName">ADVERSÁRIO</b><small id="playerTwoGroup">AGUARDANDO</small></span><strong id="playerTwoScore">0</strong></div></div><button id="openMenu">MENU</button><button id="gameSettings">CONFIG</button><button id="spinToggle">EFEITO</button><button id="replayButton" onclick="startReplay()">REPETIR</button></div><canvas id="game" width="1280" height="720"></canvas><footer id="hudline">Arraste para trás da bola branca para mirar e controlar a força.</footer><div id="hub"><button data-panel="home">MENU</button><button data-panel="shop">LOJA</button><button data-panel="cues">MEUS TACOS</button><button data-panel="profile">PERFIL</button><button data-panel="friends">JOGAR COM AMIGOS</button><button data-panel="practice">TREINO</button><button data-panel="missions">MISSÕES</button></div><div id="panel"><button class="close" id="closePanel">← VOLTAR AO MENU</button><div id="panelContent"></div></div><div id="powerBox" aria-label="Puxe para definir a força"><div id="powerFill"></div><div id="powerKnob"></div></div><div id="powerLabel">FORÇA</div><div id="spinControl" aria-label="Controle de efeito"><strong>EFEITO DA BOLA</strong><div id="spinPad"><i id="spinDot"></i></div><small id="spinValue">Centro · sem efeito</small><button id="spinApply">APLICAR</button></div></div>
 <script>
 (()=>{const c=document.getElementById('game');let g=c.getContext('2d');const W=1280,H=720,T={x:66,y:56,w:1148,h:608},R=17,pockets=[],balls=[];let panelReturnToMenu=false,aim=null,aiming=false,powerDragging=false,shots=0,moving=false,trail=[],powerPct=0,ballInHand=false,shotActive=false,shotHadContact=false,firstHit=null,shotPocketed=[],shotLowestAtStart=null,playerTurn=1,ballGroup=null,matchWinner=null,replayFrames=[],replayMode=false,replayIndex=0,replayTick=0,pocketFx=[],practiceMode='',practiceScore=0,coins=Math.max(0,Number(localStorage.getItem('sinuca_demo_coins'))||2500),selectedCue=(localStorage.getItem('sinuca_selected_cue')||'Taco Clássico'),playerName=(localStorage.getItem('sinuca_player_name')||'Jogador 1'),selectedAvatar='👩🏻‍🎤',onlineSocket=null,onlineRole=null,onlineCode='',serverTurnSeat=0,onlinePlaybackFrames=[],onlinePlaybackIndex=0,onlinePlaybackAccumulator=0,onlinePlaybackFrameMs=33,onlinePlayback=false,onlinePlaybackReady=false,onlinePlaybackExpectedFrames=0,pendingOnlineFinalState=[];const SERVER_URL='wss://sinuca2d-online.onrender.com',API_URL=SERVER_URL.replace(/^wss:/,'https:').replace(/^ws:/,'http:');let onlineToken='',onlineTokenResolver=null,onlineTokenPromise=null,onlineConnecting=null;
