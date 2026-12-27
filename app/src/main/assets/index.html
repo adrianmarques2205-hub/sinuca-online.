@@ -19,68 +19,55 @@ g.save();g.beginPath();g.arc(b.x+Math.cos(b.angle||0)*R*.58,b.y+Math.sin(b.angle
 if(b.n){g.beginPath();g.arc(b.x,b.y,6.8,0,Math.PI*2);g.fillStyle='#fff';g.fill();g.fillStyle='#111';g.font='bold 8px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText(b.n,b.x,b.y)}g.beginPath();g.arc(b.x-5,b.y-7,2.5,0,Math.PI*2);g.fillStyle='#ffffffaa';g.fill()}
 function drawAim(){if(!aim)return;let b=balls[0],dx=b.x-aim.x,dy=b.y-aim.y,d=Math.hypot(dx,dy)||1,p=Math.min(1,d/180),ux=dx/d,uy=dy/d;g.save();g.strokeStyle='#ffffffbb';g.lineWidth=2;g.setLineDash([8,8]);g.beginPath();g.moveTo(b.x,b.y);g.lineTo(b.x+ux*440,b.y+uy*440);g.stroke();g.setLineDash([]);let back=R+18+p*95;g.lineWidth=7;g.lineCap='round';let grad=g.createLinearGradient(b.x-ux*back,b.y-uy*back,b.x-ux*R,b.y-uy*R);grad.addColorStop(0,'#5c351d');grad.addColorStop(.5,'#e9c18a');grad.addColorStop(1,'#fff0ce');g.strokeStyle=grad;g.beginPath();g.moveTo(b.x-ux*back,b.y-uy*back);g.lineTo(b.x-ux*(R+5),b.y-uy*(R+5));g.stroke();g.restore()}
 function draw(){g.clearRect(0,0,W,H);table();balls.forEach(ball);drawAim();requestAnimationFrame(draw)}
-function physics(){
+function physics(dt){
 moving=false;
-const dt=.5,railRestitution=.88,ballRestitution=.965,railFriction=.985,ballFriction=.075;
-for(let step=0;step<2;step++){
-for(let i=0;i<balls.length;i++){
-let b=balls[i];if(!b)continue;
-b.spin=b.spin||0;b.angle=b.angle||0;
-// Integração em dois subpassos para reduzir atravessamento e instabilidade.
-b.x+=b.vx*dt;b.y+=b.vy*dt;
-let speed=Math.hypot(b.vx,b.vy);
-// Atrito de rolamento: desaceleração quase constante, em vez de multiplicador artificial.
-if(speed>0){
- const drop=ballFriction*dt, next=Math.max(0,speed-drop), scale=next/speed;
- b.vx*=scale;b.vy*=scale;
- b.angle+=(speed*dt)/R;
- // O giro perde energia gradualmente; uma pequena conversão giro/avanço simula a transição de escorregamento.
- b.spin*=.992;
- if(next===0){b.vx=0;b.vy=0;b.spin=0}
-}
-if(Math.hypot(b.vx,b.vy)>.025||Math.abs(b.spin)>.01)moving=true;
-// Caçapas são verificadas antes das tabelas, para permitir entrada pela abertura.
-let sunk=false;
-for(const p of pockets){
- const pd=Math.hypot(b.x-p.x,b.y-p.y);
- if(pd<p.r-3){
-  if(b.n===0){b.x=390;b.y=360;b.vx=0;b.vy=0;b.spin=0}
-  else{balls.splice(i,1);i--}
-  sunk=true;break;
- }
-}
-if(sunk)continue;
-// Tabelas: restituição normal e perda tangencial por atrito no pano da tabela.
-if(b.x<T.x+R){b.x=T.x+R;b.vx=Math.abs(b.vx)*railRestitution;b.vy*=railFriction;b.spin*=.8}
-if(b.x>T.x+T.w-R){b.x=T.x+T.w-R;b.vx=-Math.abs(b.vx)*railRestitution;b.vy*=railFriction;b.spin*=.8}
-if(b.y<T.y+R){b.y=T.y+R;b.vy=Math.abs(b.vy)*railRestitution;b.vx*=railFriction;b.spin*=.8}
-if(b.y>T.y+T.h-R){b.y=T.y+T.h-R;b.vy=-Math.abs(b.vy)*railRestitution;b.vx*=railFriction;b.spin*=.8}
-}
-// Colisão entre bolas: impulso normal + impulso tangencial limitado pelo atrito de contato.
+const railE=.86,ballE=.97,clothDecel=85,railGrip=.97;
 for(let i=0;i<balls.length;i++){
  const b=balls[i];if(!b)continue;
+ const oldX=b.x,oldY=b.y;
+ b.x+=b.vx*dt;b.y+=b.vy*dt;
+ const speed=Math.hypot(b.vx,b.vy);
+ // Atrito de rolamento aproximadamente constante; a orientação acompanha a distância percorrida.
+ if(speed>0.01){
+  const next=Math.max(0,speed-clothDecel*dt),scale=next/speed;
+  b.vx*=scale;b.vy*=scale;
+  b.angle=(b.angle||0)+Math.hypot(b.x-oldX,b.y-oldY)/R;
+ }else{b.vx=0;b.vy=0}
+ if(Math.hypot(b.vx,b.vy)>.5)moving=true;
+ // As seis aberturas são verificadas antes das tabelas.
+ let pocketed=false;
+ for(const p of pockets){
+  if(Math.hypot(b.x-p.x,b.y-p.y)<p.r-2){
+   if(b.n===0){b.x=390;b.y=360;b.vx=0;b.vy=0;b.angle=0}
+   else{balls.splice(i,1);i--}
+   pocketed=true;break;
+  }
+ }
+ if(pocketed)continue;
+ // Rebote nas borrachas: restituição normal e atrito tangencial.
+ if(b.x<T.x+R){b.x=T.x+R;b.vx=Math.abs(b.vx)*railE;b.vy*=railGrip}
+ if(b.x>T.x+T.w-R){b.x=T.x+T.w-R;b.vx=-Math.abs(b.vx)*railE;b.vy*=railGrip}
+ if(b.y<T.y+R){b.y=T.y+R;b.vy=Math.abs(b.vy)*railE;b.vx*=railGrip}
+ if(b.y>T.y+T.h-R){b.y=T.y+T.h-R;b.vy=-Math.abs(b.vy)*railE;b.vx*=railGrip}
+}
+// Resolver contatos com massas iguais; impulso só quando as bolas se aproximam.
+for(let i=0;i<balls.length;i++){
+ const a=balls[i];if(!a)continue;
  for(let j=i+1;j<balls.length;j++){
-  const a=balls[j];if(!a)continue;
-  let dx=a.x-b.x,dy=a.y-b.y,d=Math.hypot(dx,dy);
-  if(d>=2*R||d===0)continue;
-  const nx=dx/d,ny=dy/d,tx=-ny,ty=nx,overlap=2*R-d;
-  // Correção proporcional à massa igual das bolas.
-  b.x-=nx*overlap*.5;b.y-=ny*overlap*.5;
-  a.x+=nx*overlap*.5;a.y+=ny*overlap*.5;
-  const rvx=a.vx-b.vx,rvy=a.vy-b.vy,vn=rvx*nx+rvy*ny;
-  if(vn>=0)continue;
-  const jn=-(1+ballRestitution)*vn*.5;
-  b.vx-=jn*nx;b.vy-=jn*ny;a.vx+=jn*nx;a.vy+=jn*ny;
-  // Atrito tangencial inclui o giro das duas bolas (disco sólido: I = 1/2 mR²).
-  const vt=rvx*tx+rvy*ty+R*((a.spin||0)+(b.spin||0));
-  let jt=-vt/6;
-  const maxJt=.12*jn;jt=Math.max(-maxJt,Math.min(maxJt,jt));
-  b.vx-=jt*tx;b.vy-=jt*ty;a.vx+=jt*tx;a.vy+=jt*ty;
-  b.spin-=2*jt/R;a.spin-=2*jt/R;
+  const b=balls[j];if(!b)continue;
+  let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);
+  if(d>=2*R||d<1e-8)continue;
+  const nx=dx/d,ny=dy/d,overlap=2*R-d;
+  a.x-=nx*overlap*.5;a.y-=ny*overlap*.5;
+  b.x+=nx*overlap*.5;b.y+=ny*overlap*.5;
+  const rel=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;
+  if(rel<0){
+   const impulse=-(1+ballE)*rel*.5;
+   a.vx-=impulse*nx;a.vy-=impulse*ny;
+   b.vx+=impulse*nx;b.vy+=impulse*ny;
+  }
  }
 }
-}
-}
-function pos(e){let r=c.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}
-c.addEventListener('pointerdown',e=>{if(moving)return;let p=pos(e),b=balls[0];if(Math.hypot(p.x-b.x,p.y-b.y)<78){aim=p;c.setPointerCapture(e.pointerId)}});c.addEventListener('pointermove',e=>{if(aim)aim=pos(e)});c.addEventListener('pointerup',e=>{if(!aim)return;let p=pos(e),b=balls[0],dx=b.x-p.x,dy=b.y-p.y,d=Math.hypot(dx,dy)||1,power=Math.min(27,d*.14);b.vx=dx/d*power;b.vy=dy/d*power;aim=null;shots++;score()});document.getElementById('reset').onclick=reset;reset();setInterval(physics,16);draw()})();
+}function pos(e){let r=c.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}
+c.addEventListener('pointerdown',e=>{if(moving)return;let p=pos(e),b=balls[0];if(Math.hypot(p.x-b.x,p.y-b.y)<78){aim=p;c.setPointerCapture(e.pointerId)}});c.addEventListener('pointermove',e=>{if(aim)aim=pos(e)});c.addEventListener('pointerup',e=>{if(!aim)return;let p=pos(e),b=balls[0],dx=b.x-p.x,dy=b.y-p.y,d=Math.hypot(dx,dy)||1,power=Math.min(1450,d*7.5);b.vx=dx/d*power;b.vy=dy/d*power;aim=null;shots++;score()});document.getElementById('reset').onclick=reset;reset();let last=performance.now(),acc=0;function frame(now){acc+=Math.min(.05,(now-last)/1000);last=now;while(acc>=1/120){physics(1/120);acc-=1/120}draw();requestAnimationFrame(frame)}requestAnimationFrame(frame)})();
 </script></body></html>
