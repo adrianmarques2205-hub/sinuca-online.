@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     concurrency:
       group: sinuca-br-apk-build
-      cancel-in-progress: true
+      cancel-in-progress: false
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -62,6 +62,18 @@ jobs:
             echo "Verificando $script"
             node --check "$script"
           done
+          node --check online-server/physics.js
+          node --check online-server/server.js
+          node <<'NODE'
+          const assert = require('node:assert/strict');
+          const { stepPhysics } = require('./online-server/physics');
+          const result = stepPhysics([{n:0,x:390,y:360,vx:360,vy:0},{n:1,x:800,y:360,vx:0,vy:0}],1/120);
+          const q = result.balls[0];
+          const norm = Math.hypot(q.qw,q.qx,q.qy,q.qz);
+          assert.ok(Math.abs(norm-1)<1e-9,'quaternion deve permanecer normalizado');
+          assert.ok(Math.abs(q.qy)>0.0001,'movimento deve atualizar rotação 3D');
+          console.log('Teste físico 3D aprovado:',{qw:q.qw,qx:q.qx,qy:q.qy,qz:q.qz});
+          NODE
       - name: Validate 2.4 texture assets
         run: |
           for asset in cloth-felt.svg walnut-wood.svg ball-clearcoat.svg cue-weave.svg; do
