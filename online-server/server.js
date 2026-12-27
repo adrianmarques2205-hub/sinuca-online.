@@ -281,9 +281,9 @@ wss.on('connection',ws=>{
    const stamp=Date.now();if(stamp-r.lastStateAt<50)return;
    const seen=new Set(),payload=[];
    for(const b of m.payload){
-    const n=Number(b.n),x=Number(b.x),y=Number(b.y),vx=Number(b.vx),vy=Number(b.vy),angle=Number(b.angle)||0,sideSpin=Number(b.sideSpin)||0,followSpin=Number(b.followSpin)||0;
-    if(!Number.isInteger(n)||n<0||n>15||seen.has(n)||![x,y,vx,vy,angle,sideSpin,followSpin].every(Number.isFinite)||Math.abs(sideSpin)>1||Math.abs(followSpin)>1||Math.abs(x)>1430||Math.abs(y)>870||Math.abs(vx)>2000||Math.abs(vy)>2000)return;
-    seen.add(n);payload.push({x,y,vx,vy,angle,sideSpin,followSpin,n,color:/^#[0-9a-f]{6}$/i.test(b.color)?b.color:'#ffffff'});
+    const n=Number(b.n),x=Number(b.x),y=Number(b.y),vx=Number(b.vx),vy=Number(b.vy),angle=Number(b.angle)||0,sideSpin=Number(b.sideSpin)||0,followSpin=Number(b.followSpin)||0,qw=Number(b.qw??1),qx=Number(b.qx)||0,qy=Number(b.qy)||0,qz=Number(b.qz)||0;
+    if(!Number.isInteger(n)||n<0||n>15||seen.has(n)||![x,y,vx,vy,angle,sideSpin,followSpin,qw,qx,qy,qz].every(Number.isFinite)||Math.abs(sideSpin)>1||Math.abs(followSpin)>1||[qw,qx,qy,qz].some(v=>Math.abs(v)>1.001)||Math.abs(x)>1430||Math.abs(y)>870||Math.abs(vx)>2000||Math.abs(vy)>2000)return;
+    seen.add(n);payload.push({x,y,vx,vy,angle,sideSpin,followSpin,qw,qx,qy,qz,n,color:/^#[0-9a-f]{6}$/i.test(b.color)?b.color:'#ffffff'});
    }
    if(!seen.has(0))return;
    // Reject implausible ball teleports between consecutive authoritative snapshots.
