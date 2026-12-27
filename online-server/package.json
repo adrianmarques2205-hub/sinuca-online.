@@ -4,7 +4,8 @@
   "private": true,
   "scripts": {
     "start": "node server.js",
-    "check": "node --check server.js && node --check physics.js && node --test tests/*.test.js && node -e \"const a=require('firebase-admin/app'),u=require('firebase-admin/auth'),f=require('firebase-admin/firestore'); if(!a.getApps||!a.initializeApp||!u.getAuth||!f.getFirestore||!f.FieldValue||!f.Timestamp) process.exit(1); console.log('Firebase Admin modular imports OK')\""
+    "check": "node --check server.js && node --check physics.js && node --test tests/*.test.js && node -e \"const a=require('firebase-admin/app'),u=require('firebase-admin/auth'),f=require('firebase-admin/firestore'); if(!a.getApps||!a.initializeApp||!u.getAuth||!f.getFirestore||!f.FieldValue||!f.Timestamp) process.exit(1); console.log('Firebase Admin modular imports OK')\" && npm test",
+    "test": "node --test physics.test.js"
   },
   "engines": {
     "node": ">=24.12.0"
