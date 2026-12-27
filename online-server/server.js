@@ -25,6 +25,9 @@ wss.on('connection',ws=>{
     } else if(m.type==='state'){
       const r=rooms.get(ws.room);if(!r||r.host!==ws)return;
       for(const p of r.players)if(p!==ws)send(p,{type:'state',payload:m.payload});
+    } else if(m.type==='shot'){
+      const r=rooms.get(ws.room);if(!r||r.host!==ws&&ws.seat!==1)return;
+      if(r.host!==ws)send(r.host,{type:'shot',x:Number(m.x),y:Number(m.y),power:Number(m.power)});
     }
   });
   ws.on('close',()=>leave(ws));ws.on('error',()=>leave(ws));
