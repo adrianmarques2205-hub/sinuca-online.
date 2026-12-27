@@ -188,6 +188,7 @@ wss.on('connection',ws=>{
   let m;try{m=JSON.parse(raw.toString())}catch{return send(ws,{type:'error',message:'Mensagem inválida.'});}
   if(!limited(ws.uid,'ws:'+String(m.type||''),90))return send(ws,{type:'error',message:'Limite de mensagens excedido.'});
   if(m.type==='tournament_match'){
+   if(ws.room)return send(ws,{type:'error',message:'Saia da partida atual antes de entrar em um confronto de torneio.'});
    const tournamentId=clean(m.tournamentId,64),matchId=Number(m.matchId),ref=db.collection('tournaments').doc(tournamentId),snap=await ref.get();
    if(!snap.exists||snap.data().status!=='running')return send(ws,{type:'error',message:'Torneio indisponível.'});
    const t=snap.data(),match=(t.matches||[])[matchId];if(!match||match.status!=='pending'||![match.playerA,match.playerB].includes(ws.uid))return send(ws,{type:'error',message:'Você não participa deste confronto ou ele já foi iniciado.'});
