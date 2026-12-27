@@ -86,7 +86,7 @@ jobs:
             sleep 5
             BOOT_LOG=$(adb logcat -d -s SinucaBoot:I)
             echo "$BOOT_LOG"
-            echo "$BOOT_LOG" | grep -F "complete=true"
+            echo "$BOOT_LOG" | grep -F "true:10"
             WEB_ERRORS=$(adb logcat -d -s SinucaWeb:E AndroidRuntime:E)
             if [ -n "$WEB_ERRORS" ]; then
               echo "$WEB_ERRORS"
