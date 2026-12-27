@@ -6,6 +6,8 @@ const {getApps,initializeApp,cert,applicationDefault}=require('firebase-admin/ap
 const {getAuth}=require('firebase-admin/auth');
 const {getFirestore,FieldValue,Timestamp}=require('firebase-admin/firestore');
 const {WebSocketServer,WebSocket}=require('ws');
+const {simulateShot}=require('./physics');
+const {resolveShot}=require('./rules');
 
 function initFirebase(){
   if(getApps().length)return;
@@ -171,7 +173,7 @@ function send(ws,obj){if(ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify(o
 function removeFromQueue(ws){const i=queue.indexOf(ws);if(i>=0)queue.splice(i,1);if(ws.tournamentWait){if(tournamentWaiting.get(ws.tournamentWait)===ws)tournamentWaiting.delete(ws.tournamentWait);ws.tournamentWait=null;}}
 function leave(ws){removeFromQueue(ws);if(!ws.room)return;const r=rooms.get(ws.room);if(r){r.players.delete(ws);if(r.host===ws){for(const p of r.players){send(p,{type:'room_closed',message:'O anfitrião saiu. A sala foi encerrada.'});p.room=null;}r.players.clear();rooms.delete(r.code);}else{for(const p of r.players)send(p,{type:'peer',connected:false});if(!r.players.size)rooms.delete(r.code);}}ws.room=null;}
 function roomCode(){return crypto.randomBytes(3).toString('hex').toUpperCase();}
-function createRoom(a,b,kind,tournament=null){let code;do{code=roomCode()}while(rooms.has(code));const room={code,players:new Set([a,...(b?[b]:[])]),host:a,turn:0,createdAt:Date.now(),lastState:null,lastStateAt:0,lastStateMeta:null,mode:tournament?.mode==='9ball'?'9ball':'8ball',tournament,started:!!tournament,shots:0,lastShotAt:0};rooms.set(code,room);a.room=code;a.seat=0;if(b){b.room=code;b.seat=1;}for(const p of room.players)send(p,{type:'room',code,seat:p.seat,match:kind,tournament,players:[...room.players].map(x=>({uid:x.uid,seat:x.seat}))});if(b){for(const p of room.players)send(p,{type:'peer',connected:true});if(tournament)for(const p of room.players)send(p,{type:'start',mode:room.mode,host:p===room.host,tournament});}}
+function createRoom(a,b,kind,tournament=null){let code;do{code=roomCode()}while(rooms.has(code));const room={code,players:new Set([a,...(b?[b]:[])]),host:a,turn:0,createdAt:Date.now(),lastState:null,lastStateAt:0,lastStateMeta:null,mode:tournament?.mode==='9ball'?'9ball':'8ball',tournament,started:!!tournament,shots:0,lastShotAt:0,ballInHand:false,group:null,authoritative:false,winner:null,simulating:false};rooms.set(code,room);a.room=code;a.seat=0;if(b){b.room=code;b.seat=1;}for(const p of room.players)send(p,{type:'room',code,seat:p.seat,match:kind,tournament,players:[...room.players].map(x=>({uid:x.uid,seat:x.seat}))});if(b){for(const p of room.players)send(p,{type:'peer',connected:true});if(tournament)for(const p of room.players)send(p,{type:'start',mode:room.mode,host:p===room.host,tournament});}}
 async function verifySocket(req){const u=new URL(req.url,'http://localhost'),token=u.searchParams.get('token');if(!token)throw new Error('auth_required');return auth.verifyIdToken(token,true);}
 const server=http.createServer(async(req,res)=>{
  const url=new URL(req.url,'http://localhost');
@@ -216,17 +218,60 @@ wss.on('connection',ws=>{
   if(m.type==='start'){if(r.players.size!==2)return send(ws,{type:'error',message:'Aguardando o segundo jogador.'});r.started=true;r.turn=0;r.mode=m.mode==='9ball'?'9ball':'8ball';for(const p of r.players)send(p,{type:'start',mode:r.mode,host:p===r.host});return;}
   if(m.type==='shot'){
    if(!r.started||r.players.size!==2||ws.seat!==r.turn)return send(ws,{type:'error',message:'A partida ainda não começou ou não é sua vez.'});
-   const x=Number(m.x),y=Number(m.y),power=Number(m.power);if(!Number.isFinite(x)||!Number.isFinite(y)||!Number.isFinite(power)||Math.abs(x)>1280||Math.abs(y)>720||power<0||power>1)return send(ws,{type:'error',message:'Tacada inválida.'});
-   if(Date.now()-r.lastShotAt<350)return send(ws,{type:'error',message:'Aguarde a validação da tacada anterior.'});if(!r.lastState||!r.lastStateMeta||!r.lastStateMeta.stationary)return send(ws,{type:'error',message:'A mesa ainda não está pronta para outra tacada.'});const cue=r.lastState.find(b=>b.n===0);if(!cue)return send(ws,{type:'error',message:'Bola branca não encontrada no estado validado.'});const dx=cue.x-x,dy=cue.y-y;if(Math.hypot(dx,dy)<8)return send(ws,{type:'error',message:'Direção da tacada inválida.'});r.lastShotAt=Date.now();r.shots++;r.turn=1-r.turn;for(const p of r.players){send(p,{type:'turn',seat:r.turn});if(p!==ws)send(p,{type:'shot',seat:ws.seat,x,y,power,spinX:Math.max(-1,Math.min(1,Number(m.spinX)||0)),spinY:Math.max(-1,Math.min(1,Number(m.spinY)||0)),turn:r.turn});}return;
+   if(r.winner!==null||r.simulating)return send(ws,{type:'error',message:'A partida está sendo finalizada.'});
+   const x=Number(m.x),y=Number(m.y),power=Number(m.power),spinX=Number(m.spinX)||0,spinY=Number(m.spinY)||0;
+   if(!Number.isFinite(x)||!Number.isFinite(y)||!Number.isFinite(power)||Math.abs(x)>1280||Math.abs(y)>720||power<0||power>1||Math.abs(spinX)>1||Math.abs(spinY)>1)return send(ws,{type:'error',message:'Tacada inválida.'});
+   if(Date.now()-r.lastShotAt<350)return send(ws,{type:'error',message:'Aguarde a validação da tacada anterior.'});
+   if(!r.lastState||!r.lastStateMeta||!r.lastStateMeta.stationary||Date.now()-r.lastStateAt>1500)return send(ws,{type:'error',message:'A mesa ainda não está pronta para outra tacada.'});
+   const cue=r.lastState.find(b=>b.n===0);if(!cue)return send(ws,{type:'error',message:'Bola branca não encontrada no estado validado.'});
+   if(r.ballInHand||cue.x<0||cue.y<0)return send(ws,{type:'error',message:'Posicione a bola branca antes de jogar.'});
+   if(Math.hypot(cue.x-x,cue.y-y)<8)return send(ws,{type:'error',message:'Direção da tacada inválida.'});
+   r.simulating=true;
+   const initial=r.lastState.map(b=>({...b}));
+   try{
+    const simulation=simulateShot(initial,{x,y,power,spinX,spinY},{ballInHand:r.ballInHand});
+    if(!simulation.settled)return send(ws,{type:'error',message:'A simulação excedeu o limite seguro. Tente outra tacada.'});
+    const resolved=resolveShot({mode:r.mode,ballsBefore:initial,simulation,group:r.group,shooterSeat:ws.seat});
+    if(resolved.respot.includes(9)){
+     const nine=initial.find(b=>b.n===9);
+     if(nine){
+      const candidates=[[860,360],[830,360],[890,360],[860,330],[860,390],[800,360]];
+      const spot=candidates.find(([sx,sy])=>!simulation.balls.some(b=>b.n!==9&&Math.hypot(b.x-sx,b.y-sy)<35));
+      if(spot)simulation.balls.push({...nine,x:spot[0],y:spot[1],vx:0,vy:0,sideSpin:0,followSpin:0});
+     }
+    }
+    const stamp=Date.now();
+    r.lastState=simulation.balls.map(b=>({x:b.x,y:b.y,vx:b.vx,vy:b.vy,angle:Number(b.angle)||0,sideSpin:Number(b.sideSpin)||0,followSpin:Number(b.followSpin)||0,n:b.n,color:/^#[0-9a-f]{6}$/i.test(b.color)?b.color:'#ffffff'}));
+    r.lastStateAt=stamp;r.lastStateMeta={winner:resolved.winnerSeat===null?null:resolved.winnerSeat+1,stationary:true,at:stamp,ballCount:r.lastState.length};
+    r.authoritative=true;r.ballInHand=resolved.ballInHand;r.group=resolved.group;r.turn=resolved.turn;r.winner=resolved.winnerSeat;r.shots++;r.lastShotAt=stamp;
+    const shotInfo={foul:resolved.foul,scratch:resolved.scratch,firstHit:resolved.firstHit,pocketed:resolved.pocketed,respot:resolved.respot,winnerSeat:resolved.winnerSeat};
+    const payload={type:'authoritative_state',payload:r.lastState,turn:r.turn,ballInHand:r.ballInHand,group:r.group,winner:r.winner,shot:shotInfo};
+    for(const p of r.players)send(p,payload);
+    if(r.winner!==null){
+     const players=[...r.players],winnerPlayer=players.find(p=>p.seat===r.winner),loserPlayer=players.find(p=>p.seat!==r.winner);
+     if(winnerPlayer&&r.tournament){
+      const tref=db.collection('tournaments').doc(r.tournament.tournamentId);
+      await db.runTransaction(async tx=>{const ts=await tx.get(tref);if(!ts.exists)return;const t=ts.data(),matches=t.matches||[],mch=matches[r.tournament.matchId];if(!mch||mch.status!=='pending'||![mch.playerA,mch.playerB].includes(winnerPlayer.uid))return;mch.serverResult=winnerPlayer.uid;mch.serverRoom=r.code;mch.status='awaiting_confirmation';tx.update(tref,{matches,updatedAt:now()});});
+     }
+     if(winnerPlayer&&loserPlayer){
+      const winnerRef=db.collection('users').doc(winnerPlayer.uid),loserRef=db.collection('users').doc(loserPlayer.uid);
+      await db.runTransaction(async tx=>{const [w,l]=await Promise.all([tx.get(winnerRef),tx.get(loserRef)]);const wp=w.data()||{},lp=l.data()||{};tx.set(winnerRef,{xp:(wp.xp||0)+100,seasonXp:(wp.seasonXp||0)+100,wins:(wp.wins||0)+1,updatedAt:now()},{merge:true});tx.set(loserRef,{losses:(lp.losses||0)+1,updatedAt:now()},{merge:true});});
+     }
+     for(const p of r.players)send(p,{type:'result',winner:r.winner,winnerUid:winnerPlayer?.uid||null,tournament:r.tournament||null});
+     rooms.delete(r.code);for(const p of r.players)p.room=null;
+    }
+   }catch(e){console.error('Authoritative shot simulation failed',e);send(ws,{type:'error',message:'Não foi possível validar a tacada. A mesa foi preservada.'});}
+   finally{r.simulating=false;}
+   return;
   }
   if(m.type==='state'){
-   if(ws!==r.host||!Array.isArray(m.payload)||m.payload.length<1||m.payload.length>16)return;
+   if(r.authoritative||ws!==r.host||!Array.isArray(m.payload)||m.payload.length<1||m.payload.length>16)return;
    const stamp=Date.now();if(stamp-r.lastStateAt<50)return;
    const seen=new Set(),payload=[];
    for(const b of m.payload){
-    const n=Number(b.n),x=Number(b.x),y=Number(b.y),vx=Number(b.vx),vy=Number(b.vy),angle=Number(b.angle)||0;
-    if(!Number.isInteger(n)||n<0||n>15||seen.has(n)||![x,y,vx,vy,angle].every(Number.isFinite)||Math.abs(x)>1430||Math.abs(y)>870||Math.abs(vx)>2000||Math.abs(vy)>2000)return;
-    seen.add(n);payload.push({x,y,vx,vy,angle,n,color:/^#[0-9a-f]{6}$/i.test(b.color)?b.color:'#ffffff'});
+    const n=Number(b.n),x=Number(b.x),y=Number(b.y),vx=Number(b.vx),vy=Number(b.vy),angle=Number(b.angle)||0,sideSpin=Number(b.sideSpin)||0,followSpin=Number(b.followSpin)||0;
+    if(!Number.isInteger(n)||n<0||n>15||seen.has(n)||![x,y,vx,vy,angle,sideSpin,followSpin].every(Number.isFinite)||Math.abs(sideSpin)>1||Math.abs(followSpin)>1||Math.abs(x)>1430||Math.abs(y)>870||Math.abs(vx)>2000||Math.abs(vy)>2000)return;
+    seen.add(n);payload.push({x,y,vx,vy,angle,sideSpin,followSpin,n,color:/^#[0-9a-f]{6}$/i.test(b.color)?b.color:'#ffffff'});
    }
    if(!seen.has(0))return;
    // Reject implausible ball teleports between consecutive authoritative snapshots.
@@ -242,15 +287,25 @@ wss.on('connection',ws=>{
      if(moved>allowance&&!pocketed)return;
     }
    }
-   const winner=Number.isInteger(m.winner)&&m.winner>=1&&m.winner<=2?m.winner:null;
    const stationary=payload.every(b=>Math.hypot(b.vx,b.vy)<8);
-   r.lastState=payload;r.lastStateAt=stamp;r.lastStateMeta={winner,stationary,at:stamp,ballCount:payload.length};
-   for(const p of r.players)if(p!==ws)send(p,{type:'state',payload,turn:r.turn,ballInHand:!!m.ballInHand,group:m.group===null||m.group==='solid'||m.group==='stripe'?m.group:null,winner});
+   r.lastState=payload;r.lastStateAt=stamp;r.lastStateMeta={winner:null,stationary,at:stamp,ballCount:payload.length};
+   for(const p of r.players)if(p!==ws)send(p,{type:'state',payload,turn:r.turn,ballInHand:r.ballInHand,group:r.group,winner:null});
   }
-  if(m.type==='place_ball'){if(ws.seat!==r.turn)return send(ws,{type:'error',message:'Não é sua vez de posicionar a bola.'});const x=Number(m.x),y=Number(m.y);if(!Number.isFinite(x)||!Number.isFinite(y)||x<83||x>1197||y<73||y>647)return send(ws,{type:'error',message:'Posição inválida para a bola branca.'});if(ws!==r.host)send(r.host,{type:'place_ball',x,y,seat:ws.seat});return;}
+  if(m.type==='place_ball'){
+   if(ws.seat!==r.turn)return send(ws,{type:'error',message:'Não é sua vez de posicionar a bola.'});
+   const x=Number(m.x),y=Number(m.y);if(!Number.isFinite(x)||!Number.isFinite(y)||x<83||x>1197||y<73||y>647)return send(ws,{type:'error',message:'Posição inválida para a bola branca.'});
+   if(r.authoritative){
+    if(!r.ballInHand)return send(ws,{type:'error',message:'A bola branca não está em bola na mão.'});
+    const cue=r.lastState?.find(b=>b.n===0);if(!cue)return send(ws,{type:'error',message:'Bola branca indisponível.'});
+    if(r.lastState.some(b=>b.n!==0&&Math.hypot(b.x-x,b.y-y)<2*17+2))return send(ws,{type:'error',message:'Escolha um ponto livre da mesa.'});
+    cue.x=x;cue.y=y;cue.vx=0;cue.vy=0;cue.sideSpin=0;cue.followSpin=0;r.ballInHand=false;r.lastStateAt=Date.now();r.lastStateMeta={winner:null,stationary:true,at:r.lastStateAt,ballCount:r.lastState.length};
+    for(const p of r.players)send(p,{type:'authoritative_state',payload:r.lastState,turn:r.turn,ballInHand:false,group:r.group,winner:null,shot:null});
+   }else if(ws!==r.host)send(r.host,{type:'place_ball',x,y,seat:ws.seat});
+   return;
+  }
   if(m.type==='leave'){leave(ws);send(ws,{type:'left'});}
-  if(m.type==='turn_update'&&ws===r.host){const seat=Number(m.seat);if(seat===0||seat===1){r.turn=seat;for(const p of r.players)send(p,{type:'turn',seat});}}
-  if(m.type==='result'&&ws===r.host){const winner=Number(m.winner);if((winner===0||winner===1)&&r.players.size===2&&r.started&&r.shots>0&&r.lastStateMeta&&r.lastStateMeta.winner===winner+1&&r.lastStateMeta.stationary&&Date.now()-r.lastStateMeta.at<3000){const players=[...r.players],winnerPlayer=players.find(p=>p.seat===winner),loserPlayer=players.find(p=>p.seat!==winner);if(winnerPlayer&&r.tournament){const tref=db.collection('tournaments').doc(r.tournament.tournamentId);await db.runTransaction(async tx=>{const ts=await tx.get(tref);if(!ts.exists)return;const t=ts.data(),matches=t.matches||[],mch=matches[r.tournament.matchId];if(!mch||mch.status!=='pending'||![mch.playerA,mch.playerB].includes(winnerPlayer.uid))return;mch.serverResult=winnerPlayer.uid;mch.serverRoom=r.code;mch.status='awaiting_confirmation';tx.update(tref,{matches,updatedAt:now()});});}for(const p of r.players)send(p,{type:'result',winner,winnerUid:winnerPlayer?.uid||null,tournament:r.tournament||null});if(winnerPlayer&&loserPlayer){const winnerRef=db.collection('users').doc(winnerPlayer.uid),loserRef=db.collection('users').doc(loserPlayer.uid);await db.runTransaction(async tx=>{const [w,l]=await Promise.all([tx.get(winnerRef),tx.get(loserRef)]);const wp=w.data()||{},lp=l.data()||{};tx.set(winnerRef,{xp:(wp.xp||0)+100,seasonXp:(wp.seasonXp||0)+100,wins:(wp.wins||0)+1,updatedAt:now()},{merge:true});tx.set(loserRef,{losses:(lp.losses||0)+1,updatedAt:now()},{merge:true});});}rooms.delete(r.code);for(const p of r.players)p.room=null;}else{return send(ws,{type:'error',message:'Resultado recusado: mesa ainda em movimento ou estado final não confirmado.'});}}
+  if(m.type==='turn_update'&&ws===r.host&&!r.authoritative){const seat=Number(m.seat);if(seat===0||seat===1){r.turn=seat;for(const p of r.players)send(p,{type:'turn',seat});}}
+  if(m.type==='result')return send(ws,{type:'error',message:'O resultado é calculado exclusivamente pelo servidor.'});
   }catch(e){console.error('WebSocket operation failed',e);send(ws,{type:'error',message:'Falha interna no servidor. Tente novamente.'});}
  });
  ws.on('close',()=>leave(ws));ws.on('error',()=>leave(ws));
