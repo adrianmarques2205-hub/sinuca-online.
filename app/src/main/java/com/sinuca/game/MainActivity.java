@@ -93,6 +93,12 @@ public class MainActivity extends Activity {
   }
 
   private class FirebaseBridge {
+    @JavascriptInterface public void restoreSession() {
+      FirebaseUser user = auth.getCurrentUser();
+      if (user != null) sendResult(true, "Sessão restaurada automaticamente.", user);
+      else sendResult(false, "", null);
+    }
+
     @JavascriptInterface public void register(String email, String password, String displayName) {
       String e = email == null ? "" : email.trim();
       String p = password == null ? "" : password;
