@@ -217,7 +217,7 @@ wss.on('connection',ws=>{
   if(m.type==='shot'){
    if(!r.started||r.players.size!==2||ws.seat!==r.turn)return send(ws,{type:'error',message:'A partida ainda não começou ou não é sua vez.'});
    const x=Number(m.x),y=Number(m.y),power=Number(m.power);if(!Number.isFinite(x)||!Number.isFinite(y)||!Number.isFinite(power)||Math.abs(x)>1280||Math.abs(y)>720||power<0||power>1)return send(ws,{type:'error',message:'Tacada inválida.'});
-   if(Date.now()-r.lastShotAt<250)return send(ws,{type:'error',message:'Aguarde a validação da tacada anterior.'});r.lastShotAt=Date.now();r.shots++;r.turn=1-r.turn;for(const p of r.players){send(p,{type:'turn',seat:r.turn});if(p!==ws)send(p,{type:'shot',seat:ws.seat,x,y,power,spinX:Math.max(-1,Math.min(1,Number(m.spinX)||0)),spinY:Math.max(-1,Math.min(1,Number(m.spinY)||0)),turn:r.turn});}return;
+   if(Date.now()-r.lastShotAt<350)return send(ws,{type:'error',message:'Aguarde a validação da tacada anterior.'});if(!r.lastState||!r.lastStateMeta||!r.lastStateMeta.stationary)return send(ws,{type:'error',message:'A mesa ainda não está pronta para outra tacada.'});const cue=r.lastState.find(b=>b.n===0);if(!cue)return send(ws,{type:'error',message:'Bola branca não encontrada no estado validado.'});const dx=cue.x-x,dy=cue.y-y;if(Math.hypot(dx,dy)<8)return send(ws,{type:'error',message:'Direção da tacada inválida.'});r.lastShotAt=Date.now();r.shots++;r.turn=1-r.turn;for(const p of r.players){send(p,{type:'turn',seat:r.turn});if(p!==ws)send(p,{type:'shot',seat:ws.seat,x,y,power,spinX:Math.max(-1,Math.min(1,Number(m.spinX)||0)),spinY:Math.max(-1,Math.min(1,Number(m.spinY)||0)),turn:r.turn});}return;
   }
   if(m.type==='state'){
    if(ws!==r.host||!Array.isArray(m.payload)||m.payload.length<1||m.payload.length>16)return;
@@ -229,6 +229,19 @@ wss.on('connection',ws=>{
     seen.add(n);payload.push({x,y,vx,vy,angle,n,color:/^#[0-9a-f]{6}$/i.test(b.color)?b.color:'#ffffff'});
    }
    if(!seen.has(0))return;
+   // Reject implausible ball teleports between consecutive authoritative snapshots.
+   if(r.lastState&&r.lastStateAt){
+    const dt=Math.max(0.05,Math.min(0.75,(stamp-r.lastStateAt)/1000));
+    const previous=new Map(r.lastState.map(b=>[b.n,b]));
+    for(const b of payload){
+     const old=previous.get(b.n);if(!old)continue;
+     const moved=Math.hypot(b.x-old.x,b.y-old.y);
+     const speed=Math.max(Math.hypot(old.vx,old.vy),Math.hypot(b.vx,b.vy));
+     const allowance=Math.min(1700,Math.max(250,speed*1.35))*dt+38;
+     const pocketed=(b.x<0||b.x>1280||b.y<0||b.y>720);
+     if(moved>allowance&&!pocketed)return;
+    }
+   }
    const winner=Number.isInteger(m.winner)&&m.winner>=1&&m.winner<=2?m.winner:null;
    const stationary=payload.every(b=>Math.hypot(b.vx,b.vy)<8);
    r.lastState=payload;r.lastStateAt=stamp;r.lastStateMeta={winner,stationary,at:stamp,ballCount:payload.length};
