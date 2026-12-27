@@ -32,6 +32,6 @@ O servidor autentica usuários, gerencia salas, participantes, fila e alternânc
 ## Limitações
 - Salas e fila ficam em memória; uma instância suporta o MVP, sem alta disponibilidade.
 - O chat de clube é persistido, mas não usa entrega em tempo real/push.
-- Torneios usam confirmação dos dois participantes; não há ainda integração automática de sala de partida com cada confronto.
+- Torneios abrem automaticamente uma sala autenticada para os dois participantes; o resultado da sala é registrado e precisa de confirmação dos dois jogadores.
 - Missões de tacadas permanecem locais; a recompensa diária é validada no servidor.
 - Google Play Billing e validação de compras em dinheiro real não estão implementados.
