@@ -25,7 +25,7 @@ const catalog={
 const rate=new Map();
 const now=()=>admin.firestore.FieldValue.serverTimestamp();
 const clean=(v,n=40)=>String(v??'').trim().replace(/[<>]/g,'').slice(0,n);
-const json=(res,status,data)=>{res.writeHead(status,{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});res.end(JSON.stringify(data));};
+const json=(res,status,data)=>{res.writeHead(status,{'content-type':'application/json; charset=utf-8','cache-control':'no-store','access-control-allow-origin':'*','vary':'origin','x-content-type-options':'nosniff','referrer-policy':'no-referrer'});res.end(JSON.stringify(data));};
 function limited(uid,key,limit=30,windowMs=60000){const k=uid+':'+key,t=Date.now(),a=(rate.get(k)||[]).filter(x=>t-x<windowMs);if(a.length>=limit){rate.set(k,a);return false;}a.push(t);rate.set(k,a);return true;}
 async function readBody(req){let data='';for await(const chunk of req){data+=chunk;if(data.length>MAX_BODY)throw Object.assign(new Error('Corpo muito grande'),{status:413});}try{return data?JSON.parse(data):{};}catch{throw Object.assign(new Error('JSON inválido'),{status:400});}}
 async function userFor(req){const h=req.headers.authorization||'',m=h.match(/^Bearer (.+)$/i);if(!m)throw Object.assign(new Error('Faça login para continuar.'),{status:401});try{return await auth.verifyIdToken(m[1],true);}catch{throw Object.assign(new Error('Sessão inválida ou expirada. Entre novamente.'),{status:401});}}
