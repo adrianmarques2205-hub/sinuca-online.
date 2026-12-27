@@ -44,8 +44,8 @@ async function handleApi(req,res,url){
   const [a,b]=await Promise.all([db.collection('friendships').where('userA','==',uid).get(),db.collection('friendships').where('userB','==',uid).get()]);
   const ids=[...a.docs,...b.docs].map(d=>{const x=d.data();return x.userA===uid?x.userB:x.userA;});
   const people=await Promise.all(ids.map(async id=>{const p=await profile(id);return safeProfile(p)}));
-  const incoming=await db.collection('friendRequests').where('to','==',uid).where('status','==','pending').limit(30).get();
-  return json(res,200,{friends:people,incoming:incoming.docs.map(d=>({id:d.id,from:d.data().from,fromTag:d.data().fromTag,fromName:d.data().fromName}))});
+  const incoming=await db.collection('friendRequests').where('to','==',uid).limit(30).get();
+  return json(res,200,{friends:people,incoming:incoming.docs.filter(d=>d.data().status==='pending').map(d=>({id:d.id,from:d.data().from,fromTag:d.data().fromTag,fromName:d.data().fromName}))});
  }
  if(path==='/api/friends/request'&&method==='POST'){
   const tag=clean(body.playerTag,12).toUpperCase();if(!tag)return json(res,400,{error:'Informe o código do jogador.'});
@@ -93,8 +93,8 @@ async function handleApi(req,res,url){
   await ref.set({uid,displayName:clean(p.displayName,18),message,createdAt:now()});return json(res,201,{id:ref.id,message});
  }
  if(path==='/api/tournaments'&&method==='GET'){
-  const snap=await db.collection('tournaments').where('status','in',['open','running']).orderBy('createdAt','desc').limit(20).get();
-  return json(res,200,{tournaments:snap.docs.map(d=>({id:d.id,...d.data()}))});
+  const snap=await db.collection('tournaments').orderBy('createdAt','desc').limit(30).get();
+  return json(res,200,{tournaments:snap.docs.map(d=>({id:d.id,...d.data()})).filter(t=>['open','running'].includes(t.status))});
  }
  if(path==='/api/tournaments'&&method==='POST'){
   const name=clean(body.name,36),mode=body.mode==='9ball'?'9ball':'8ball';if(name.length<3)return json(res,400,{error:'Dê um nome ao torneio.'});
@@ -167,7 +167,7 @@ wss.on('connection',ws=>{
   if(m.type==='shot'){
    if(r.players.size!==2||ws.seat!==r.turn)return send(ws,{type:'error',message:'Não é sua vez.'});
    const x=Number(m.x),y=Number(m.y),power=Number(m.power);if(!Number.isFinite(x)||!Number.isFinite(y)||!Number.isFinite(power)||Math.abs(x)>1280||Math.abs(y)>720||power<0||power>1)return send(ws,{type:'error',message:'Tacada inválida.'});
-   r.turn=1-r.turn;for(const p of r.players)send(p,{type:'shot',seat:ws.seat,x,y,power,spinX:Math.max(-1,Math.min(1,Number(m.spinX)||0)),spinY:Math.max(-1,Math.min(1,Number(m.spinY)||0)),turn:r.turn});return;
+   r.turn=1-r.turn;for(const p of r.players){send(p,{type:'turn',seat:r.turn});if(p!==ws)send(p,{type:'shot',seat:ws.seat,x,y,power,spinX:Math.max(-1,Math.min(1,Number(m.spinX)||0)),spinY:Math.max(-1,Math.min(1,Number(m.spinY)||0)),turn:r.turn});}return;
   }
   if(m.type==='state'){
    if(ws!==r.host||!Array.isArray(m.payload)||m.payload.length>16)return;
@@ -175,7 +175,7 @@ wss.on('connection',ws=>{
    r.lastState=payload;for(const p of r.players)if(p!==ws)send(p,{type:'state',payload,turn:r.turn});
   }
   if(m.type==='leave'){leave(ws);send(ws,{type:'left'});}
-  if(m.type==='turn_update'&&ws===r.host){const seat=Number(m.seat);if(seat===0||seat===1)r.turn=seat;}
+  if(m.type==='turn_update'&&ws===r.host){const seat=Number(m.seat);if(seat===0||seat===1){r.turn=seat;for(const p of r.players)send(p,{type:'turn',seat});}}
   if(m.type==='result'&&ws===r.host){const winner=Number(m.winner);if((winner===0||winner===1)&&r.players.size===2){const players=[...r.players],winnerPlayer=players.find(p=>p.seat===winner);for(const p of r.players)send(p,{type:'result',winner});if(winnerPlayer){const winnerRef=db.collection('users').doc(winnerPlayer.uid),loserPlayer=players.find(p=>p.seat!==winner),loserRef=db.collection('users').doc(loserPlayer.uid);await db.runTransaction(async tx=>{const [w,l]=await Promise.all([tx.get(winnerRef),tx.get(loserRef)]);const wp=w.data()||{},lp=l.data()||{};tx.set(winnerRef,{xp:(wp.xp||0)+100,seasonXp:(wp.seasonXp||0)+100,wins:(wp.wins||0)+1,updatedAt:now()},{merge:true});tx.set(loserRef,{losses:(lp.losses||0)+1,updatedAt:now()},{merge:true});});}rooms.delete(r.code);for(const p of r.players)p.room=null;}}
  });
  ws.on('close',()=>leave(ws));ws.on('error',()=>leave(ws));
