@@ -351,9 +351,9 @@ function physics(dt){
  const railE=.94,ballE=.965,clothDecel=112,railGrip=.992;
  for(let i=0;i<balls.length;i++){
   const b=balls[i];if(!b||(b.n===0&&ballInHand))continue;
-  const speed0=Math.hypot(b.vx,b.vy);
+  const side=Number(b.sideSpin)||0,speed0=Math.hypot(b.vx,b.vy);
   if(speed0>.01){
-   const side=Number(b.sideSpin)||0,follow=Number(b.followSpin)||0,ux=b.vx/speed0,uy=b.vy/speed0;
+   const follow=Number(b.followSpin)||0,ux=b.vx/speed0,uy=b.vy/speed0;
    if(Math.abs(side)>.005){const curve=side*speed0*.16*dt;b.vx+=-uy*curve;b.vy+=ux*curve;b.sideSpin*=Math.exp(-1.05*dt)}
    const speed=Math.hypot(b.vx,b.vy),next=Math.max(0,speed-clothDecel*(1-follow*.30)*dt),scale=speed>0?next/speed:0;
    b.vx*=scale;b.vy*=scale;b.followSpin=follow*Math.exp(-.72*dt);
