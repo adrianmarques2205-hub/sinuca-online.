@@ -30,14 +30,29 @@ function validateBallState(balls) {
     if (![b.x, b.y, b.vx, b.vy].every(finite)) return false;
     if (Math.abs(b.x) > 1430 || Math.abs(b.y) > 870 || Math.abs(b.vx) > 2000 || Math.abs(b.vy) > 2000) return false;
     for (const key of ['sideSpin', 'followSpin']) if (b[key] !== undefined && (!finite(b[key]) || Math.abs(b[key]) > 1)) return false;
+    for (const key of ['qw', 'qx', 'qy', 'qz']) if (b[key] !== undefined && (!finite(b[key]) || Math.abs(b[key]) > 1.001)) return false;
   }
   return seen.has(0);
+}
+
+function rollQuaternion(b, dx, dy) {
+  const distance = Math.hypot(dx, dy);
+  if (distance < 1e-5) return;
+  const half = distance / (2 * BALL_RADIUS), sn = Math.sin(half), cs = Math.cos(half);
+  const ax = -dy / distance, ay = dx / distance;
+  const qw = b.qw ?? 1, qx = b.qx || 0, qy = b.qy || 0, qz = b.qz || 0;
+  const nw = cs * qw - sn * (ax * qx + ay * qy);
+  const nx = cs * qx + sn * ax * qw + sn * ay * qz;
+  const ny = cs * qy + sn * ay * qw - sn * ax * qz;
+  const nz = cs * qz + sn * (ax * qy - ay * qx);
+  const norm = Math.hypot(nw, nx, ny, nz) || 1;
+  b.qw = nw / norm; b.qx = nx / norm; b.qy = ny / norm; b.qz = nz / norm;
 }
 
 function stepPhysics(input, dt = FIXED_DT, options = {}) {
   if (!validateBallState(input)) throw new TypeError('Estado de bolas inválido.');
   if (!finite(dt) || dt <= 0 || dt > 0.05) throw new RangeError('Passo de simulação inválido.');
-  const balls = input.map(b => ({ ...b, sideSpin: Number(b.sideSpin) || 0, followSpin: Number(b.followSpin) || 0 }));
+  const balls = input.map(b => ({ ...b, qw: finite(b.qw) ? b.qw : 1, qx: finite(b.qx) ? b.qx : 0, qy: finite(b.qy) ? b.qy : 0, qz: finite(b.qz) ? b.qz : 0, sideSpin: Number(b.sideSpin) || 0, followSpin: Number(b.followSpin) || 0 }));
   const events = [];
   let ballInHand = !!options.ballInHand;
   let firstHit = null;
@@ -61,7 +76,10 @@ function stepPhysics(input, dt = FIXED_DT, options = {}) {
       const scale = speed > 0 ? next / speed : 0;
       b.vx *= scale; b.vy *= scale;
       b.followSpin = follow * Math.exp(-0.72 * dt);
-      b.x += b.vx * dt; b.y += b.vy * dt;
+      const dx = b.vx * dt, dy = b.vy * dt;
+      b.x += dx; b.y += dy;
+      b.angle = (Number(b.angle) || 0) + Math.hypot(dx, dy) / BALL_RADIUS;
+      rollQuaternion(b, dx, dy);
     } else { b.vx = 0; b.vy = 0; }
 
     let pocketed = false;
@@ -70,7 +88,7 @@ function stepPhysics(input, dt = FIXED_DT, options = {}) {
         events.push({ type: 'pocket', ball: b.n, pocket: { x: p.x, y: p.y } });
         if (b.n === 0) {
           b.x = -100; b.y = -100; b.vx = 0; b.vy = 0;
-          b.sideSpin = 0; b.followSpin = 0; ballInHand = true;
+          b.sideSpin = 0; b.followSpin = 0; b.qw = 1; b.qx = 0; b.qy = 0; b.qz = 0; ballInHand = true;
         } else {
           balls.splice(i, 1); i--;
         }
