@@ -163,10 +163,6 @@ async function handleApi(req,res,url){
  }
  if(path==='/api/progression'&&method==='POST')return json(res,403,{error:'XP competitivo só é concedido após resultado de partida registrado pelo servidor.'});
 
-  const xp=Math.max(0,Math.min(150,Math.floor(Number(body.xp)||0))),result=body.result==='win'?'win':body.result==='loss'?'loss':'draw';
-  await db.runTransaction(async tx=>{const ref=db.collection('users').doc(uid),s=await tx.get(ref),p=s.data()||{};tx.set(ref,{uid,playerTag:uid.slice(0,8).toUpperCase(),xp:(p.xp||0)+xp,seasonXp:(p.seasonXp||0)+xp,wins:(p.wins||0)+(result==='win'?1:0),losses:(p.losses||0)+(result==='loss'?1:0),updatedAt:now()},{merge:true});});
-  return json(res,200,{ok:true});
- }
  return json(res,404,{error:'Rota não encontrada'});
 }
 function send(ws,obj){if(ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify(obj));}
