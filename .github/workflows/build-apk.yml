@@ -1,4 +1,5 @@
 name: Build Sinuca BR 2.3 APK
+# Consolidated release: lobby, wallet, profile and responsive arena UI
 on:
   push:
     branches:
