@@ -6,6 +6,7 @@ import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.webkit.WebResourceRequest;
 import android.view.View;
 
 import com.google.firebase.auth.FirebaseAuth;
@@ -36,8 +37,23 @@ public class MainActivity extends Activity {
     s.setJavaScriptEnabled(true);
     s.setDomStorageEnabled(true);
     s.setAllowFileAccess(true);
+    s.setAllowContentAccess(false);
+    s.setAllowFileAccessFromFileURLs(false);
+    s.setAllowUniversalAccessFromFileURLs(false);
+    s.setJavaScriptCanOpenWindowsAutomatically(false);
+    s.setSupportMultipleWindows(false);
+    s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
     webView.addJavascriptInterface(new FirebaseBridge(), "SinucaFirebase");
     webView.setWebViewClient(new WebViewClient() {
+      private boolean isLocalGameUrl(String url) {
+        return url != null && (url.equals("file:///android_asset/index.html") || url.startsWith("file:///android_asset/"));
+      }
+      @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+        return !isLocalGameUrl(request.getUrl().toString());
+      }
+      @Override public boolean shouldOverrideUrlLoading(WebView view, String url) {
+        return !isLocalGameUrl(url);
+      }
       @Override public void onPageFinished(WebView view, String url) {
         super.onPageFinished(view, url);
         FirebaseUser user = auth.getCurrentUser();
@@ -131,6 +147,17 @@ public class MainActivity extends Activity {
       auth.signOut();
       sendResult(true, "Você saiu da sua conta.", null);
     }
+  }
+
+  @Override protected void onDestroy() {
+    if (webView != null) {
+      webView.removeJavascriptInterface("SinucaFirebase");
+      webView.stopLoading();
+      webView.loadUrl("about:blank");
+      webView.destroy();
+      webView = null;
+    }
+    super.onDestroy();
   }
 
   @Override public void onBackPressed() {
