@@ -11,6 +11,8 @@ function resolveShot({ mode = '8ball', ballsBefore, simulation, group = null, sh
   const isNineBall = mode === '9ball';
   const pocketed = simulation.events.filter(e => e.type === 'pocket' && Number.isInteger(e.ball) && e.ball > 0).map(e => e.ball);
   const scratch = !!simulation.ballInHand;
+  const respot = isNineBall && pocketed.includes(9) && (scratch || simulation.firstHit == null ||
+    (remainingBefore.length && simulation.firstHit !== Math.min(...remainingBefore.map(b => b.n)))) ? [9] : [];
   const firstHit = simulation.firstHit;
   const remainingBefore = ballsBefore.filter(b => b.n > 0);
   const remainingAfter = simulation.balls.filter(b => b.n > 0);
@@ -45,14 +47,14 @@ function resolveShot({ mode = '8ball', ballsBefore, simulation, group = null, sh
   }
 
   if (winnerSeat != null) return {
-    foul, scratch, firstHit, pocketed, group: nextGroup,
+    foul, scratch, firstHit, pocketed, respot, group: nextGroup,
     turn: shooterSeat, ballInHand: foul || scratch, winnerSeat
   };
 
   const ownGroup = nextGroup == null ? null : (shooterSeat === 0 ? nextGroup : opposite(nextGroup));
   const keptTurn = !foul && (isNineBall
     ? pocketed.length > 0
-    : pocketed.some(n => groupForBall(n) === ownGroup));
+    : (ownGroup == null ? pocketed.some(n => groupForBall(n) != null) : pocketed.some(n => groupForBall(n) === ownGroup)));
   return {
     foul, scratch, firstHit, pocketed, group: nextGroup,
     turn: foul || !keptTurn ? 1 - shooterSeat : shooterSeat,
