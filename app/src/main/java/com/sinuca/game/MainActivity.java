@@ -59,7 +59,7 @@ public class MainActivity extends Activity {
       }
       @Override public void onPageFinished(WebView view, String url) {
         super.onPageFinished(view, url);
-        view.evaluateJavascript("(function(){window.selectLobbyTable && window.selectLobbyTable('Brasil');return (!!window.__sinucaBootComplete)+':'+document.querySelectorAll('#lobbyTableRail .lobbyTableCard').length})()", value -> Log.i("SinucaBoot", "diagnostics=" + value));
+        view.evaluateJavascript("(function(){document.getElementById('loginGuest').click();window.selectLobbyTable('Brasil');window.showPanel('home');return (!!window.__sinucaBootComplete)+':'+document.querySelectorAll('#lobbyTableRail .lobbyTableCard').length+':'+document.querySelectorAll('#panelContent .tile').length+':'+(document.getElementById('mainMenu').style.display==='flex')})()", value -> Log.i("SinucaBoot", "diagnostics=" + value));
         FirebaseUser user = auth.getCurrentUser();
         if (user != null) {
           sendResult(true, "Sessão restaurada.", user);
