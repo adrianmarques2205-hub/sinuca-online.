@@ -325,6 +325,20 @@ html,body{background:radial-gradient(ellipse at 50% -15%,#25483a 0%,#0b1915 48%,
 }
 
 
+
+/* Ajuste final do menu no Redmi: grid ocupa a largura disponível sem cartões com largura fixa. */
+@media(max-width:420px) and (orientation:portrait){
+ #mainMenu .menuGrid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-rows:minmax(64px,auto)!important;width:100%!important;gap:7px!important;overflow:visible!important}
+ #mainMenu .menuTile{width:auto!important;min-width:0!important;max-width:none!important;min-height:64px!important;flex:initial!important;padding:9px 8px 9px 43px!important;border-radius:11px!important;white-space:normal!important}
+ #mainMenu .menuTile:before{left:8px!important;width:27px!important;height:27px!important;font-size:15px!important}
+ #mainMenu .menuTile b{font-size:10px!important;line-height:1.2!important}
+ #mainMenu .menuTile small,#mainMenu .menuTile span{font-size:8px!important;line-height:1.25!important}
+ #mainMenu .arenaBottomNav{min-height:56px!important}
+ #mainMenu .arenaBottomNav button{min-height:42px!important;font-size:8px!important}
+ #mainMenu .menuHero{height:105px!important;min-height:105px!important}
+ #mainMenu .menuHero strong{padding-top:29px!important}
+}
+#panelContent:has(.storeShell){max-height:calc(100dvh - 92px);overflow-y:auto!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 /* Loja renovada: cartões compactos, categorias claras e prévias em destaque. */
 #panelContent:has(.storeShell){width:min(100%,1040px)!important;max-width:1040px!important;padding:clamp(10px,2.5vw,22px)!important}
 .storeShell{width:100%;max-width:100%;color:#f3eddf}
