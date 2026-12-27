@@ -19,7 +19,32 @@ g.save();g.beginPath();g.arc(b.x+Math.cos(b.angle||0)*R*.58,b.y+Math.sin(b.angle
 if(b.n){g.beginPath();g.arc(b.x,b.y,6.8,0,Math.PI*2);g.fillStyle='#fff';g.fill();g.fillStyle='#111';g.font='bold 8px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText(b.n,b.x,b.y)}g.beginPath();g.arc(b.x-5,b.y-7,2.5,0,Math.PI*2);g.fillStyle='#ffffffaa';g.fill()}
 function drawAim(){if(!aim)return;let b=balls[0],dx=b.x-aim.x,dy=b.y-aim.y,d=Math.hypot(dx,dy)||1,p=Math.min(1,d/180),ux=dx/d,uy=dy/d;g.save();g.strokeStyle='#ffffffbb';g.lineWidth=2;g.setLineDash([8,8]);g.beginPath();g.moveTo(b.x,b.y);g.lineTo(b.x+ux*440,b.y+uy*440);g.stroke();g.setLineDash([]);let back=R+18+p*95;g.lineWidth=7;g.lineCap='round';let grad=g.createLinearGradient(b.x-ux*back,b.y-uy*back,b.x-ux*R,b.y-uy*R);grad.addColorStop(0,'#5c351d');grad.addColorStop(.5,'#e9c18a');grad.addColorStop(1,'#fff0ce');g.strokeStyle=grad;g.beginPath();g.moveTo(b.x-ux*back,b.y-uy*back);g.lineTo(b.x-ux*(R+5),b.y-uy*(R+5));g.stroke();g.restore()}
 function draw(){g.clearRect(0,0,W,H);table();balls.forEach(ball);drawAim();requestAnimationFrame(draw)}
-function physics(){moving=false;for(let i=0;i<balls.length;i++){let b=balls[i];b.x+=b.vx;b.y+=b.vy;b.angle=(b.angle||0)+Math.hypot(b.vx,b.vy)/R;b.vx*=.988;b.vy*=.988;if(Math.hypot(b.vx,b.vy)>.07)moving=true;else b.vx=b.vy=0;if(b.x<T.x+R||b.x>T.x+T.w-R)b.vx*=-.94;if(b.y<T.y+R||b.y>T.y+T.h-R)b.vy*=-.94;for(const p of pockets)if(Math.hypot(b.x-p.x,b.y-p.y)<p.r-4){if(!b.n){b.x=390;b.y=360;b.vx=b.vy=0}else balls.splice(i--,1);break}for(let j=i+1;j<balls.length;j++){let a=balls[j],dx=a.x-b.x,dy=a.y-b.y,d=Math.hypot(dx,dy);if(d&&d<2*R){let nx=dx/d,ny=dy/d,rel=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;if(rel>0){b.vx-=rel*nx;b.vy-=rel*ny;a.vx+=rel*nx;a.vy+=rel*ny}let o=2*R-d;b.x-=nx*o/2;b.y-=ny*o/2;a.x+=nx*o/2;a.y+=ny*o/2}}}}
+function physics(){moving=false;const restitution=.94,cloth=.992,ballRestitution=.97;
+for(let i=0;i<balls.length;i++){let b=balls[i];if(b.pocketed)continue;
+b.x+=b.vx;b.y+=b.vy;
+const speed=Math.hypot(b.vx,b.vy);
+b.angle=(b.angle||0)+speed/R;
+b.vx*=cloth;b.vy*=cloth;
+// Resistência adicional em baixa velocidade para a bola parar naturalmente.
+if(Math.hypot(b.vx,b.vy)<.045){b.vx=0;b.vy=0}else moving=true;
+// Tabelas com restituição e pequena perda de energia.
+if(b.x<T.x+R){b.x=T.x+R;b.vx=Math.abs(b.vx)*restitution}
+if(b.x>T.x+T.w-R){b.x=T.x+T.w-R;b.vx=-Math.abs(b.vx)*restitution}
+if(b.y<T.y+R){b.y=T.y+R;b.vy=Math.abs(b.vy)*restitution}
+if(b.y>T.y+T.h-R){b.y=T.y+T.h-R;b.vy=-Math.abs(b.vy)*restitution}
+// Caçapas: a bola entra e desaparece suavemente do jogo.
+for(const p of pockets){let pd=Math.hypot(b.x-p.x,b.y-p.y);if(pd<p.r-3){if(b.n===0){b.x=390;b.y=360;b.vx=0;b.vy=0}else{balls.splice(i--,1)}break}}
+if(!balls[i]||balls[i]!==b)continue;
+for(let j=i+1;j<balls.length;j++){let a=balls[j];if(!a)continue;let dx=a.x-b.x,dy=a.y-b.y,d=Math.hypot(dx,dy);if(d===0||d>=2*R)continue;
+let nx=dx/d,ny=dy/d;
+// Separação de sobreposição para impedir que as bolas fiquem presas.
+let overlap=2*R-d;b.x-=nx*overlap*.5;b.y-=ny*overlap*.5;a.x+=nx*overlap*.5;a.y+=ny*overlap*.5;
+// Impulso baseado na velocidade relativa e na conservação aproximada do momento.
+let rvx=a.vx-b.vx,rvy=a.vy-b.vy,along=rvx*nx+rvy*ny;
+if(along<0){let impulse=-(1+ballRestitution)*along*.5;b.vx-=impulse*nx;b.vy-=impulse*ny;a.vx+=impulse*nx;a.vy+=impulse*ny}
+}
+}
+}
 function pos(e){let r=c.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}
 c.addEventListener('pointerdown',e=>{if(moving)return;let p=pos(e),b=balls[0];if(Math.hypot(p.x-b.x,p.y-b.y)<78){aim=p;c.setPointerCapture(e.pointerId)}});c.addEventListener('pointermove',e=>{if(aim)aim=pos(e)});c.addEventListener('pointerup',e=>{if(!aim)return;let p=pos(e),b=balls[0],dx=b.x-p.x,dy=b.y-p.y,d=Math.hypot(dx,dy)||1,power=Math.min(27,d*.14);b.vx=dx/d*power;b.vy=dy/d*power;aim=null;shots++;score()});document.getElementById('reset').onclick=reset;reset();setInterval(physics,16);draw()})();
 </script></body></html>
