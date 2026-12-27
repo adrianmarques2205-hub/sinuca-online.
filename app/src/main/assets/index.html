@@ -96,6 +96,8 @@ function table(){
  let wood=g.createLinearGradient(0,0,0,H);
  wood.addColorStop(0,'#b47a43');wood.addColorStop(.18,'#75401f');wood.addColorStop(.52,'#3b1d10');wood.addColorStop(1,'#160906');
  rounded(42,22,1196,676,30,wood,'#e0b36d');
+ // Reforço das laterais retas e simétricas do aro; mantém o contorno e as dimensões da mesa.
+ g.save();g.lineCap='round';g.lineWidth=2.5;g.strokeStyle='#e0b36d';g.beginPath();g.moveTo(43.5,54);g.lineTo(43.5,666);g.moveTo(1236.5,54);g.lineTo(1236.5,666);g.stroke();g.strokeStyle='#e7bd79';g.lineWidth=1.5;g.beginPath();g.moveTo(58.5,55);g.lineTo(58.5,665);g.moveTo(1221.5,55);g.lineTo(1221.5,665);g.stroke();g.restore();
  g.save();g.globalAlpha=.22;g.strokeStyle='#f6d9a2';g.lineWidth=2;
  for(let y=42;y<680;y+=18){g.beginPath();g.moveTo(65,y);g.lineTo(1215,y+((y%3)-1)*2);g.stroke()}
  g.restore();
@@ -157,7 +159,7 @@ function ball(b){
  g.globalAlpha=.28;g.beginPath();g.arc(b.x+mx*R*.58,b.y+my*R*.58,R*.13,0,Math.PI*2);g.fillStyle=mz>0?'#fff':'#111';g.fill();
  g.restore();
 }
-function drawCue(b,ux,uy,back){const length=390,tipX=b.x-ux*back,tipY=b.y-uy*back,buttX=tipX-ux*length,buttY=tipY-uy*length,nx=-uy,ny=ux;const skins={'Taco Clássico':['#f6dfb0','#b87939','#5b2d16'],'Taco de Carvalho':['#f3d49a','#8b5428','#3b2113'],'Taco Rubi':['#ffb2bd','#c51d49','#5a0c25'],'Taco Lendário':['#fff0a8','#d7a52c','#57320c'],'Taco Dragão':['#c9f4ff','#1685a8','#082c55'],'Taco Neon':['#c9ffb7','#4cdb69','#124d3c'],'Taco Carbono':['#d6e0e8','#596b7a','#101820'],'Taco Fênix':['#ffe0a1','#e45b22','#681b16'],'Taco Safira':['#c6e6ff','#2676cf','#102c69'],'Taco Imperial':['#fff0c2','#b78b31','#39220c']};const pal=skins[selectedCue]||skins['Taco Clássico'];const point=(x,y,w,color)=>{g.beginPath();g.moveTo(x+nx*w,y+ny*w);g.lineTo(x-nx*w,y-ny*w);g.strokeStyle=color;g.lineWidth=Math.max(2,w*.55);g.stroke()};g.save();g.lineCap='round';g.lineJoin='round';g.shadowColor='#0009';g.shadowBlur=5;g.shadowOffsetY=3;
+function drawCue(b,ux,uy,back){const tipX=b.x-ux*back,tipY=b.y-uy*back,nx=-uy,ny=ux;let length=390;const limits=[],dx=-ux,dy=-uy,margin=10;if(dx<-.0001)limits.push((margin-tipX)/dx);else if(dx>.0001)limits.push((W-margin-tipX)/dx);if(dy<-.0001)limits.push((margin-tipY)/dy);else if(dy>.0001)limits.push((H-margin-tipY)/dy);if(limits.length)length=Math.min(length,Math.max(0,Math.min(...limits)-8));if(length<12)return;const buttX=tipX-ux*length,buttY=tipY-uy*length;const skins={'Taco Clássico':['#f6dfb0','#b87939','#5b2d16'],'Taco de Carvalho':['#f3d49a','#8b5428','#3b2113'],'Taco Rubi':['#ffb2bd','#c51d49','#5a0c25'],'Taco Lendário':['#fff0a8','#d7a52c','#57320c'],'Taco Dragão':['#c9f4ff','#1685a8','#082c55'],'Taco Neon':['#c9ffb7','#4cdb69','#124d3c'],'Taco Carbono':['#d6e0e8','#596b7a','#101820'],'Taco Fênix':['#ffe0a1','#e45b22','#681b16'],'Taco Safira':['#c6e6ff','#2676cf','#102c69'],'Taco Imperial':['#fff0c2','#b78b31','#39220c']};const pal=skins[selectedCue]||skins['Taco Clássico'];const point=(x,y,w,color)=>{g.beginPath();g.moveTo(x+nx*w,y+ny*w);g.lineTo(x-nx*w,y-ny*w);g.strokeStyle=color;g.lineWidth=Math.max(2,w*.55);g.stroke()};g.save();g.lineCap='round';g.lineJoin='round';g.shadowColor='#0009';g.shadowBlur=5;g.shadowOffsetY=3;
  // Corpo cônico: empunhadura larga e haste afinada.
  const ex=tipX-ux*19,ey=tipY-uy*19;
  g.beginPath();g.moveTo(buttX+nx*15,buttY+ny*15);g.lineTo(ex+nx*5.2,ey+ny*5.2);g.lineTo(ex-nx*5.2,ey-ny*5.2);g.lineTo(buttX-nx*15,buttY-ny*15);g.closePath();
