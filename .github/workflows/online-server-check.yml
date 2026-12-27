@@ -4,6 +4,7 @@ on:
     branches:
       - work/sinuca-br-2.0-polish
       - release/sinuca-br-2.1
+      - release/sinuca-br-2.2
     paths:
       - 'online-server/**'
       - 'app/src/main/assets/index.html'
