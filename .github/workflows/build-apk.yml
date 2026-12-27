@@ -83,9 +83,14 @@ jobs:
             adb shell monkey -p com.sinucabr.game.v2 1
             sleep 12
             adb shell pidof com.sinucabr.game.v2
-            adb logcat -d -v brief > /tmp/sinuca-logcat.txt
-            if grep -E "FATAL EXCEPTION|Uncaught SyntaxError|Uncaught ReferenceError" /tmp/sinuca-logcat.txt; then
-              echo "Falha detectada durante a inicialização Android."
+            sleep 5
+            BOOT_LOG=$(adb logcat -d -s SinucaBoot:I)
+            echo "$BOOT_LOG"
+            echo "$BOOT_LOG" | grep -F "complete=true"
+            WEB_ERRORS=$(adb logcat -d -s SinucaWeb:E AndroidRuntime:E)
+            if [ -n "$WEB_ERRORS" ]; then
+              echo "$WEB_ERRORS"
+              echo "Erro JavaScript ou Android detectado durante a inicialização."
               exit 1
             fi
       - name: Upload APK
