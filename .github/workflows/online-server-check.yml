@@ -36,7 +36,7 @@ jobs:
           node - <<'NODE'
           const fs = require('fs');
           const html = fs.readFileSync('../app/src/main/assets/index.html', 'utf8');
-          const scripts = [...html.matchAll(/<script\b[^>]*>([\s\\S]*?)<\/script>/gi)].map(match => match[1]);
+          const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map(match => match[1]);
           if (!scripts.length) throw new Error('Nenhum script inline do jogo foi encontrado.');
           scripts.forEach((source, index) => fs.writeFileSync('/tmp/sinuca-client-' + (index + 1) + '.js', source));
           console.log('Scripts do cliente para auditoria:', scripts.length);
