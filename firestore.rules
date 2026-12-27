@@ -1,17 +1,24 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    // Dados competitivos e sociais só são alterados pelo servidor com Firebase Admin.
     match /users/{userId} {
+      allow read: if request.auth != null && request.auth.uid == userId;
       allow create: if request.auth != null
         && request.auth.uid == userId
         && request.resource.data.uid == request.auth.uid
-        && request.resource.data.keys().hasOnly(['uid', 'email', 'displayName', 'createdAt', 'updatedAt']);
-      allow read: if request.auth != null && request.auth.uid == userId;
+        && request.resource.data.keys().hasOnly(['uid','email','displayName','createdAt','updatedAt']);
       allow update: if request.auth != null
         && request.auth.uid == userId
         && request.resource.data.uid == resource.data.uid
-        && request.resource.data.keys().hasOnly(['uid', 'email', 'displayName', 'createdAt', 'updatedAt']);
-      allow delete: if request.auth != null && request.auth.uid == userId;
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['email','displayName','updatedAt']);
+      allow delete: if false;
     }
+    match /friendships/{id} { allow read, write: if false; }
+    match /friendRequests/{id} { allow read, write: if false; }
+    match /clubs/{id} { allow read, write: if false; }
+    match /clubMembers/{id} { allow read, write: if false; }
+    match /tournaments/{id} { allow read, write: if false; }
+    match /seasons/{id} { allow read, write: if false; }
   }
 }

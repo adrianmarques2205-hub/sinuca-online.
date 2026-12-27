@@ -1,12 +1,6 @@
 name: Build Sinuca BR 2.0 APK
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - 'app/**'
-      - '*.gradle'
-      - 'settings.gradle'
-      - '.github/workflows/build-apk.yml'
 jobs:
   build:
     runs-on: ubuntu-latest

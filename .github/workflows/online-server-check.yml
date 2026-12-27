@@ -1,0 +1,36 @@
+name: Validate Sinuca BR online server
+on:
+  push:
+    branches:
+      - work/sinuca-br-2.0-polish
+    paths:
+      - 'online-server/**'
+      - 'app/src/main/assets/index.html'
+      - '.github/workflows/online-server-check.yml'
+  pull_request:
+    paths:
+      - 'online-server/**'
+      - '.github/workflows/online-server-check.yml'
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: online-server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install dependencies
+        run: npm install --strict-allow-scripts
+      - name: Check server JavaScript syntax
+        run: npm run check
+      - name: Summarize dependency audit
+        run: |
+          npm audit --json > /tmp/audit.json || true
+          node -e 'const a=require("/tmp/audit.json"); console.log("Dependency vulnerabilities:",JSON.stringify(a.metadata?.vulnerabilities||{})); for(const [name,v] of Object.entries(a.vulnerabilities||{})) console.log(name, v.severity, v.range, "fix:", JSON.stringify(v.fixAvailable));'
+      - name: Check Android WebView JavaScript syntax
+        run: |
+          node -e 'const fs=require("fs"); const html=fs.readFileSync("../app/src/main/assets/index.html","utf8"); const a=html.indexOf("<script>"), b=html.lastIndexOf("</script>"); if(a<0||b<=a) throw new Error("Inline game script not found"); fs.writeFileSync("/tmp/sinuca-client.js",html.slice(a+8,b));'
+          node --check /tmp/sinuca-client.js
