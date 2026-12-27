@@ -53,6 +53,12 @@ async function handleApi(req,res,url){
   const userRef=db.collection('users').doc(uid),owned=await userRef.collection('inventory').doc(type+'_'+item.id).get();if(!owned.exists)return json(res,403,{error:'Você ainda não possui este item.'});
   const field=type==='cues'?'equippedCue':type==='cloths'?'equippedCloth':'equippedTable';await userRef.set({[field]:item.name,updatedAt:now()},{merge:true});return json(res,200,{ok:true,equipped:item.name});
  }
+ if(path==='/api/store/upgrade'&&method==='POST'){
+  const name=clean(body.name,48),item=catalog.cues.find(x=>x.name===name);if(!item)return json(res,400,{error:'Taco inválido.'});
+  const userRef=db.collection('users').doc(uid),itemRef=userRef.collection('inventory').doc('cues_'+item.id);let level=0,balance=0,cost=0;
+  await db.runTransaction(async tx=>{const [u,i]=await Promise.all([tx.get(userRef),tx.get(itemRef)]);if(!i.exists)throw Object.assign(new Error('Você não possui este taco.'),{status:403});level=Number(i.data().level)||0;if(level>=5)throw Object.assign(new Error('Taco no nível máximo.'),{status:409});cost=1000*(level+1);const coins=u.data()?.coins||0;if(coins<cost)throw Object.assign(new Error('Moedas insuficientes.'),{status:400});balance=coins-cost;level++;tx.set(itemRef,{level,updatedAt:now()},{merge:true});tx.set(userRef,{coins:balance,updatedAt:now()},{merge:true});});
+  return json(res,200,{ok:true,level,coins:balance,cost});
+ }
  if(path==='/api/rewards/daily'&&method==='GET'){
   const day=new Date().toISOString().slice(0,10),claim=await db.collection('dailyClaims').doc(uid+'_'+day).get(),p=await profile(uid);return json(res,200,{claimed:claim.exists,coins:p.coins||0,reward:750,day});
  }
