@@ -240,7 +240,7 @@ wss.on('connection',ws=>{
    r.simulating=true;
    const initial=r.lastState.map(b=>({...b}));
    try{
-    const simulation=simulateShot(initial,{x,y,power,spinX,spinY},{ballInHand:r.ballInHand});
+    const simulation=simulateShot(initial,{x,y,power,spinX,spinY},{ballInHand:r.ballInHand,captureFrames:true});
     if(!simulation.settled)return send(ws,{type:'error',message:'A simulação excedeu o limite seguro. Tente outra tacada.'});
     const resolved=resolveShot({mode:r.mode,ballsBefore:initial,simulation,group:r.group,shooterSeat:ws.seat});
     if(resolved.respot.includes(9)){
@@ -256,7 +256,7 @@ wss.on('connection',ws=>{
     r.lastStateAt=stamp;r.lastStateMeta={winner:resolved.winnerSeat===null?null:resolved.winnerSeat+1,stationary:true,at:stamp,ballCount:r.lastState.length};
     r.authoritative=true;r.ballInHand=resolved.ballInHand;r.group=resolved.group;r.turn=resolved.turn;r.winner=resolved.winnerSeat;r.shots++;r.lastShotAt=stamp;
     const shotInfo={foul:resolved.foul,scratch:resolved.scratch,firstHit:resolved.firstHit,pocketed:resolved.pocketed,respot:resolved.respot,winnerSeat:resolved.winnerSeat};
-    const payload={type:'authoritative_state',payload:r.lastState,turn:r.turn,ballInHand:r.ballInHand,group:r.group,winner:r.winner,shot:shotInfo};
+    const playbackFrames=(simulation.frames||[]).map(frame=>frame.map(b=>({x:b.x,y:b.y,vx:b.vx,vy:b.vy,angle:Number(b.angle)||0,sideSpin:Number(b.sideSpin)||0,followSpin:Number(b.followSpin)||0,n:b.n,color:/^#[0-9a-f]{6}$/i.test(b.color)?b.color:'#ffffff'})));const payload={type:'authoritative_state',payload:r.lastState,frames:playbackFrames,frameIntervalMs:Math.max(1,Math.round((simulation.steps||1)*1000/120/Math.max(1,playbackFrames.length))),turn:r.turn,ballInHand:r.ballInHand,group:r.group,winner:r.winner,shot:shotInfo};
     for(const p of r.players)send(p,payload);
     if(r.winner!==null){
      const players=[...r.players],winnerPlayer=players.find(p=>p.seat===r.winner),loserPlayer=players.find(p=>p.seat!==r.winner);
