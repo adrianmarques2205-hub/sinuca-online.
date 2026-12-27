@@ -43,7 +43,7 @@
 - O serviço não lista variáveis de ambiente próprias. Antes do deploy desta versão, configurar `FIREBASE_SERVICE_ACCOUNT_JSON` com chave privada do projeto Firebase `sinuca-br-82f3d`, atualizar a branch de deploy e publicar as regras Firestore com Firebase CLI.
 - A física da partida ainda é executada no aparelho do anfitrião. O servidor valida identidade, sala e turno, mas não valida fisicamente colisões, encaçapamentos ou regras; não é anti-cheat autoritativo.
 - Torneios já abrem salas autenticadas automaticamente para cada confronto e exigem confirmação dos dois jogadores do resultado registrado.
-- Mensagens de clubes ficam persistidas, sem push/entrega em tempo real.
+- Mensagens de clubes ficam persistidas e são entregues em tempo real via WebSocket enquanto os membros estão conectados; push offline não existe.
 - Missões de tacadas continuam locais. Recompensa diária, inventário e moedas cosméticas são remotos.
 - Google Play Billing e validação de pagamentos reais ainda não implementados.
 - O serviço Render não foi atualizado nem implantado nesta rodada por falta da credencial administrativa Firebase. Não declarar recursos online ativos até configurar e testar o deploy.
