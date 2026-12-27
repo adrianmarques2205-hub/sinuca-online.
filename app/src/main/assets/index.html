@@ -342,68 +342,34 @@ function drawCue(b,ux,uy,back){
  g.beginPath();g.moveTo(tipX-ux*4,tipY-uy*4);g.lineTo(tipX,tipY);g.strokeStyle='#d7c5a4';g.lineWidth=4;g.stroke();
  g.restore();
 }
-function drawAim(){let b=balls[0];if(!b||moving||ballInHand){document.getElementById('powerBox').style.display='none';document.getElementById('powerLabel').style.display='none';return;}let ux=-1,uy=0,back=R+5;if(aim){let dx=b.x-aim.x,dy=b.y-aim.y,d=Math.hypot(dx,dy)||1;ux=dx/d;uy=dy/d;let pull=powerPct/100*205;back=R+5+pull;document.getElementById('powerBox').style.display='block';document.getElementById('powerLabel').style.display='block';document.getElementById('powerFill').style.height=powerPct+'%';document.getElementById('powerKnob').style.top=powerPct+'%';if(aimGuide){g.save();g.strokeStyle='#fff9';g.lineWidth=2;g.setLineDash([7,7]);g.beginPath();g.moveTo(b.x,b.y);g.lineTo(b.x+ux*460,b.y+uy*460);g.stroke();g.restore()}}else{document.getElementById('powerBox').style.display='none';document.getElementById('powerLabel').style.display='none'}drawCue(b,ux,uy,back)}
+function drawAimPrediction(b,ux,uy){const maxLen=760,eps=1e-6;let hit=null,hitDist=maxLen;for(const q of balls){if(q===b)continue;const ox=q.x-b.x,oy=q.y-b.y,proj=ox*ux+oy*uy;if(proj<=0)continue;const perp2=ox*ox+oy*oy-proj*proj;if(perp2>4*R*R)continue;const d=proj-Math.sqrt(Math.max(0,4*R*R-perp2));if(d>0&&d<hitDist){hitDist=d;hit=q}}let railDist=maxLen;if(ux>eps)railDist=Math.min(railDist,(T.x+T.w-R-b.x)/ux);else if(ux< -eps)railDist=Math.min(railDist,(T.x+R-b.x)/ux);if(uy>eps)railDist=Math.min(railDist,(T.y+T.h-R-b.y)/uy);else if(uy< -eps)railDist=Math.min(railDist,(T.y+R-b.y)/uy);const end=Math.max(0,Math.min(hitDist,railDist,maxLen)),ex=b.x+ux*end,ey=b.y+uy*end;g.save();g.lineWidth=2.2;g.setLineDash([9,7]);g.strokeStyle='#fffde0';g.globalAlpha=.92;g.beginPath();g.moveTo(b.x,b.y);g.lineTo(ex,ey);g.stroke();g.setLineDash([]);if(hit&&hitDist<=railDist){const cx=hit.x-ux*R*2,cy=hit.y-uy*R*2;g.beginPath();g.arc(cx,cy,R,0,Math.PI*2);g.strokeStyle='#ffe6a0';g.lineWidth=2;g.globalAlpha=.75;g.stroke();g.beginPath();g.moveTo(hit.x,hit.y);g.lineTo(hit.x+ux*R*2,hit.y+uy*R*2);g.strokeStyle='#9fe6bd';g.setLineDash([5,5]);g.stroke()}else{g.beginPath();g.arc(ex,ey,5,0,Math.PI*2);g.fillStyle='#ffe6a0';g.fill()}g.restore()}
+function drawAim(){let b=balls[0];if(!b||moving||ballInHand){document.getElementById('powerBox').style.display='none';document.getElementById('powerLabel').style.display='none';return;}let ux=-1,uy=0,back=R+5;if(aim){let dx=b.x-aim.x,dy=b.y-aim.y,d=Math.hypot(dx,dy)||1;ux=dx/d;uy=dy/d;let pull=powerPct/100*205;back=R+5+pull;document.getElementById('powerBox').style.display='block';document.getElementById('powerLabel').style.display='block';document.getElementById('powerFill').style.height=powerPct+'%';document.getElementById('powerKnob').style.top=powerPct+'%';if(aimGuide)drawAimPrediction(b,ux,uy)}else{document.getElementById('powerBox').style.display='none';document.getElementById('powerLabel').style.display='none'}drawCue(b,ux,uy,back)}
 function draw(){g.clearRect(0,0,W,H);table();for(let i=0;i<balls.length;i++)ball(balls[i]);pocketFx.forEach(f=>{const t=Math.min(1,f.age/.28),r=f.r*(1-t);g.save();g.globalAlpha=1-t;g.beginPath();g.arc(f.x,f.y,Math.max(1,r),0,Math.PI*2);const grad=g.createRadialGradient(f.x-r*.3,f.y-r*.3,1,f.x,f.y,r);grad.addColorStop(0,f.color);grad.addColorStop(.7,'#202020');grad.addColorStop(1,'#000');g.fillStyle=grad;g.fill();g.restore()});drawAim()}
 function rollQuaternion(b,dx,dy){const dist=Math.hypot(dx,dy);if(dist<1e-5)return;const half=dist/(2*R),sn=Math.sin(half),cs=Math.cos(half),ax=-dy/dist,ay=dx/dist,aw=b.qw??1,aqx=b.qx||0,aqy=b.qy||0,aqz=b.qz||0,nw=cs*aw-sn*(ax*aqx+ay*aqy),nx=cs*aqx+sn*ax*aw+sn*ay*aqz,ny=cs*aqy+sn*ay*aw-sn*ax*aqz,nz=cs*aqz+sn*(ax*aqy-ay*aqx),norm=Math.hypot(nw,nx,ny,nz)||1;b.qw=nw/norm;b.qx=nx/norm;b.qy=ny/norm;b.qz=nz/norm}
 function physics(dt){
-moving=false;
-const railE=.91,ballE=.985,clothDecel=125,railGrip=.985;
-for(let i=0;i<balls.length;i++){
- const b=balls[i];if(!b||(b.n===0&&ballInHand))continue;
- const oldX=b.x,oldY=b.y;
- b.x+=b.vx*dt;b.y+=b.vy*dt;
- const speed=Math.hypot(b.vx,b.vy);
- // Giro lateral produz curva; giro longitudinal altera o atrito de rolamento.
- if(speed>0.01){
-  const side=Number(b.sideSpin)||0,follow=Number(b.followSpin)||0;
-  if(Math.abs(side)>.015){const curve=side*speed*.11*dt,ux=b.vx/speed,uy=b.vy/speed;b.vx+=-uy*curve;b.vy+=ux*curve;b.sideSpin*=Math.max(0,1-.8*dt)}
-  const next=Math.max(0,speed-clothDecel*(1-follow*.22)*dt),scale=next/speed;
-  b.vx*=scale;b.vy*=scale;b.followSpin=(Number(b.followSpin)||0)*Math.max(0,1-.55*dt);
-  const dx=b.x-oldX,dy=b.y-oldY;
-  b.angle=(b.angle||0)+Math.hypot(dx,dy)/R;
-  b.spinX=(b.spinX||0)+dy/R;
-  b.spinY=(b.spinY||0)-dx/R;rollQuaternion(b,dx,dy);
- }else{b.vx=0;b.vy=0}
- if(Math.hypot(b.vx,b.vy)>.5)moving=true;
- // As seis aberturas são verificadas antes das tabelas.
- let pocketed=false;
- for(const p of pockets){
-  if(Math.hypot(b.x-p.x,b.y-p.y)<p.r-2){pocketFx.push({x:p.x,y:p.y,r:R,age:0,color:b.color||'#fff'});
-   if(b.n===0){sound('pocket');b.x=-100;b.y=-100;b.vx=0;b.vy=0;b.angle=0;b.spinX=0;b.spinY=0;b.qw=1;b.qx=0;b.qy=0;b.qz=0;ballInHand=true;document.getElementById('hudline').textContent='FALTA: bola branca encaçapada. Toque em um ponto livre da mesa para reposicioná-la.'}
-   else{sound('pocket',.9);shotPocketed.push(b.n);if(practiceMode==='precision'){practiceScore++;document.getElementById('hudline').textContent='Alvo encaçapado! Pontos no treino: '+practiceScore}balls.splice(i,1);i--}
-   pocketed=true;break;
-  }
+ moving=false;
+ const railE=.94,ballE=.965,clothDecel=112,railGrip=.992;
+ for(let i=0;i<balls.length;i++){
+  const b=balls[i];if(!b||(b.n===0&&ballInHand))continue;
+  const speed0=Math.hypot(b.vx,b.vy);
+  if(speed0>.01){
+   const side=Number(b.sideSpin)||0,follow=Number(b.followSpin)||0,ux=b.vx/speed0,uy=b.vy/speed0;
+   if(Math.abs(side)>.005){const curve=side*speed0*.16*dt;b.vx+=-uy*curve;b.vy+=ux*curve;b.sideSpin*=Math.exp(-1.05*dt)}
+   const speed=Math.hypot(b.vx,b.vy),next=Math.max(0,speed-clothDecel*(1-follow*.30)*dt),scale=speed>0?next/speed:0;
+   b.vx*=scale;b.vy*=scale;b.followSpin=follow*Math.exp(-.72*dt);
+   const dx=b.vx*dt,dy=b.vy*dt;b.x+=dx;b.y+=dy;b.angle=(b.angle||0)+Math.hypot(dx,dy)/R;b.spinX=(b.spinX||0)+dy/R;b.spinY=(b.spinY||0)-dx/R;rollQuaternion(b,dx,dy);
+  }else{b.vx=0;b.vy=0}
+  if(Math.hypot(b.vx,b.vy)>.65)moving=true;
+  let pocketed=false;
+  for(const p of pockets){if(Math.hypot(b.x-p.x,b.y-p.y)<p.r-2){pocketFx.push({x:p.x,y:p.y,r:R,age:0,color:b.color||'#fff'});if(b.n===0){sound('pocket');b.x=-100;b.y=-100;b.vx=0;b.vy=0;b.angle=0;b.spinX=0;b.spinY=0;b.qw=1;b.qx=0;b.qy=0;b.qz=0;ballInHand=true;document.getElementById('hudline').textContent='FALTA: bola branca encaçapada. Toque em um ponto livre da mesa para reposicioná-la.'}else{sound('pocket',.9);shotPocketed.push(b.n);if(practiceMode==='precision'){practiceScore++;document.getElementById('hudline').textContent='Alvo encaçapado! Pontos no treino: '+practiceScore}balls.splice(i,1);i--}pocketed=true;break}}
+  if(pocketed)continue;
+  if(b.x<T.x+R){b.x=T.x+R;if(Math.abs(b.vx)>100)sound('rail',Math.min(1.7,Math.abs(b.vx)/900));b.vx=Math.abs(b.vx)*railE;b.vy+=side*.035*Math.abs(b.vx);b.vy*=railGrip;b.sideSpin*=.72}
+  if(b.x>T.x+T.w-R){b.x=T.x+T.w-R;if(Math.abs(b.vx)>100)sound('rail',Math.min(1.7,Math.abs(b.vx)/900));b.vx=-Math.abs(b.vx)*railE;b.vy-=side*.035*Math.abs(b.vx);b.vy*=railGrip;b.sideSpin*=.72}
+  if(b.y<T.y+R){b.y=T.y+R;if(Math.abs(b.vy)>100)sound('rail',Math.min(1.7,Math.abs(b.vy)/900));b.vy=Math.abs(b.vy)*railE;b.vx-=side*.035*Math.abs(b.vy);b.vx*=railGrip;b.sideSpin*=.72}
+  if(b.y>T.y+T.h-R){b.y=T.y+T.h-R;if(Math.abs(b.vy)>100)sound('rail',Math.min(1.7,Math.abs(b.vy)/900));b.vy=-Math.abs(b.vy)*railE;b.vx+=side*.035*Math.abs(b.vy);b.vx*=railGrip;b.sideSpin*=.72}
  }
- if(pocketed)continue;
- // Rebote nas borrachas: restituição normal e atrito tangencial.
- if(b.x<T.x+R){b.x=T.x+R;if(Math.abs(b.vx)>100)sound('rail',Math.min(1.7,Math.abs(b.vx)/900));b.vx=Math.abs(b.vx)*railE;b.vy*=railGrip}
- if(b.x>T.x+T.w-R){b.x=T.x+T.w-R;if(Math.abs(b.vx)>100)sound('rail',Math.min(1.7,Math.abs(b.vx)/900));b.vx=-Math.abs(b.vx)*railE;b.vy*=railGrip}
- if(b.y<T.y+R){b.y=T.y+R;if(Math.abs(b.vy)>100)sound('rail',Math.min(1.7,Math.abs(b.vy)/900));b.vy=Math.abs(b.vy)*railE;b.vx*=railGrip}
- if(b.y>T.y+T.h-R){b.y=T.y+T.h-R;if(Math.abs(b.vy)>100)sound('rail',Math.min(1.7,Math.abs(b.vy)/900));b.vy=-Math.abs(b.vy)*railE;b.vx*=railGrip}
-}
-// Resolver contatos com massas iguais; impulso só quando as bolas se aproximam.
-for(let i=0;i<balls.length;i++){
- const a=balls[i];if(!a)continue;
- for(let j=i+1;j<balls.length;j++){
-  const b=balls[j];if(!b)continue;
-  let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);
-  if(d>=2*R||d<1e-8)continue;
-  const nx=dx/d,ny=dy/d,overlap=2*R-d;
-  a.x-=nx*overlap*.5;a.y-=ny*overlap*.5;
-  b.x+=nx*overlap*.5;b.y+=ny*overlap*.5;
-  const rel=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;
-  if(rel<0){
-   if(a.n===0||b.n===0){shotHadContact=true;if(firstHit===null)firstHit=a.n===0?b.n:a.n}sound('ball',Math.min(1.7,Math.abs(rel)/700));
-   const impulse=-(1+ballE)*rel*.5;
-   a.vx-=impulse*nx;a.vy-=impulse*ny;
-   b.vx+=impulse*nx;b.vy+=impulse*ny;
-   const tx=-ny,ty=nx,tan=(b.vx-a.vx)*tx+(b.vy-a.vy)*ty;
-   const grip=Math.max(-90,Math.min(90,tan*.06));
-   a.vx+=grip*tx;a.vy+=grip*ty;b.vx-=grip*tx;b.vy-=grip*ty;
-  }
- }
-}
-if(shotActive&&!moving){finishShot()}
+ for(let i=0;i<balls.length;i++){const a=balls[i];if(!a)continue;for(let j=i+1;j<balls.length;j++){const b=balls[j];if(!b)continue;let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);if(d>=2*R||d<1e-8)continue;const nx=dx/d,ny=dy/d,tx=-ny,ty=nx,overlap=2*R-d;a.x-=nx*overlap*.5;a.y-=ny*overlap*.5;b.x+=nx*overlap*.5;b.y+=ny*overlap*.5;const rel=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;if(rel<0){if(a.n===0||b.n===0){shotHadContact=true;if(firstHit===null)firstHit=a.n===0?b.n:a.n}sound('ball',Math.min(1.7,Math.abs(rel)/700));const impulse=-(1+ballE)*rel*.5;a.vx-=impulse*nx;a.vy-=impulse*ny;b.vx+=impulse*nx;b.vy+=impulse*ny;const tangent=(b.vx-a.vx)*tx+(b.vy-a.vy)*ty,english=((Number(a.sideSpin)||0)-(Number(b.sideSpin)||0))*Math.min(1,Math.abs(rel)/650)*34,friction=Math.max(-Math.abs(impulse)*.22,Math.min(Math.abs(impulse)*.22,-tangent*.10+english));a.vx-=friction*tx;a.vy-=friction*ty;b.vx+=friction*tx;b.vy+=friction*ty;a.sideSpin*=.72;b.sideSpin*=.72}}}
+ moving=balls.some(b=>Math.hypot(b.vx,b.vy)>.65);if(shotActive&&!moving)finishShot();
 }function pos(e){let r=c.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}
 c.addEventListener('pointerdown',e=>{e.preventDefault();if(!e.isPrimary||moving||powerDragging)return;const point=pos(e);if(ballInHand){const cue=balls[0];if(point.x<T.x+R||point.x>T.x+T.w-R||point.y<T.y+R||point.y>T.y+T.h-R||balls.some((other,i)=>i>0&&Math.hypot(other.x-point.x,other.y-point.y)<2*R+2)){document.getElementById('hudline').textContent='Escolha um ponto livre dentro da mesa.';return}cue.x=point.x;cue.y=point.y;cue.vx=0;cue.vy=0;cue.qw=1;cue.qx=0;cue.qy=0;cue.qz=0;ballInHand=false;shotHadContact=false;document.getElementById('hudline').textContent='Bola branca reposicionada. Arraste para mirar e puxe a barra de força.';return}aim=point;aiming=true;powerPct=0;document.getElementById('powerBox').style.display='block';document.getElementById('powerLabel').style.display='block';c.setPointerCapture(e.pointerId)});c.addEventListener('pointermove',e=>{if(aiming&&e.isPrimary){e.preventDefault();aim=pos(e)}});c.addEventListener('pointerup',e=>{e.preventDefault();aiming=false});c.addEventListener('pointercancel',()=>{aiming=false});c.addEventListener('contextmenu',e=>e.preventDefault());const powerBox=document.getElementById('powerBox');function setPowerFromPointer(e){const r=powerBox.getBoundingClientRect();powerPct=Math.max(0,Math.min(100,Math.round((e.clientY-r.top)/r.height*100)));document.getElementById('powerFill').style.height=powerPct+'%';document.getElementById('powerKnob').style.top=powerPct+'%'}function releaseShot(){if(!powerDragging)return;powerDragging=false;const b=balls[0];if(!b||!aim)return;if(onlineRole==='guest'&&onlineSocket&&onlineSocket.readyState===WebSocket.OPEN){onlineSocket.send(JSON.stringify({type:'shot',x:aim.x,y:aim.y,power:calculateShotPower(),spinX:shotSpin.x,spinY:shotSpin.y}));aim=null;powerPct=0;powerBox.style.display='none';document.getElementById('powerLabel').style.display='none';return}const dx=b.x-aim.x,dy=b.y-aim.y,d=Math.hypot(dx,dy)||1,power=calculateShotPower(),ux=dx/d,uy=dy/d;firstHit=null;shotPocketed=[];replayFrames=[snapshot()];replayTick=0;sound('cue',power/1300);b.vx=ux*power-uy*shotSpin.x*power*.10;b.vy=uy*power+ux*shotSpin.x*power*.10;b.sideSpin=shotSpin.x;b.followSpin=shotSpin.y;shotHadContact=false;shotActive=true;aim=null;powerPct=0;powerBox.style.display='none';document.getElementById('powerLabel').style.display='none';shots++;score()}powerBox.addEventListener('pointerdown',e=>{if(moving||!aim)return;powerDragging=true;powerBox.setPointerCapture(e.pointerId);setPowerFromPointer(e);e.preventDefault()});powerBox.addEventListener('pointermove',e=>{if(powerDragging)setPowerFromPointer(e)});powerBox.addEventListener('pointerup',releaseShot);function cancelShotInput(){powerDragging=false;aiming=false;powerPct=0;powerBox.style.display='none';document.getElementById('powerLabel').style.display='none';document.getElementById('powerFill').style.height='0%';document.getElementById('powerKnob').style.top='0%'}powerBox.addEventListener('pointercancel',cancelShotInput);window.addEventListener('blur',cancelShotInput);document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelShotInput()});document.getElementById('gameSettings').onclick=()=>showPanel('settings');document.getElementById('spinToggle').onclick=()=>{spinDraft={...shotSpin};const p=document.getElementById('spinControl');p.style.display=p.style.display==='block'?'none':'block';updateSpinPad()};document.getElementById('spinApply').onclick=()=>{shotSpin={...spinDraft};document.getElementById('spinControl').style.display='none';document.getElementById('spinToggle').textContent='EFEITO ✓'};const spinPad=document.getElementById('spinPad');function updateSpinPad(){const dot=document.getElementById('spinDot');dot.style.left=(50+spinDraft.x*40)+'%';dot.style.top=(50-spinDraft.y*40)+'%';document.getElementById('spinValue').textContent='Lateral '+Math.round(spinDraft.x*100)+'% · Frente/trás '+Math.round(spinDraft.y*100)+'%'}function moveSpin(e){const r=spinPad.getBoundingClientRect();spinDraft.x=Math.max(-1,Math.min(1,(e.clientX-r.left-r.width/2)/(r.width*.4)));spinDraft.y=Math.max(-1,Math.min(1,-(e.clientY-r.top-r.height/2)/(r.height*.4)));updateSpinPad()}let spinPointerId=null;spinPad.addEventListener('pointerdown',e=>{spinPointerId=e.pointerId;spinPad.setPointerCapture(e.pointerId);moveSpin(e);e.preventDefault()});spinPad.addEventListener('pointermove',e=>{if(spinPointerId===e.pointerId){moveSpin(e);e.preventDefault()}});function endSpinPointer(e){if(spinPointerId===e.pointerId)spinPointerId=null}spinPad.addEventListener('pointerup',endSpinPointer);spinPad.addEventListener('pointercancel',endSpinPointer);spinPad.addEventListener('lostpointercapture',endSpinPointer);window.selectTable=function(n){selectedTable=n;localStorage.setItem('sinuca_table_theme',n);showPanel('tables')};document.getElementById('tableEntry').onclick=()=>newGame();document.getElementById('tableEntry').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();newGame()}};document.getElementById('loginGuest').onclick=()=>{localStorage.setItem('sinuca_guest_session','1');window.__sinucaGuest=true;document.getElementById('loginScreen').style.display='none';document.getElementById('mainMenu').style.display='flex'};const authNotice=document.getElementById('loginNotice');function authValues(){return{email:document.getElementById('authEmail').value.trim(),password:document.getElementById('authPassword').value,name:document.getElementById('authName').value.trim()}}document.getElementById('emailLogin').onclick=()=>{const v=authValues();if(!v.email||!v.password){authNotice.textContent='Digite seu e-mail e sua senha.';return}authNotice.textContent='Entrando...';if(window.SinucaFirebase)SinucaFirebase.login(v.email,v.password);else authNotice.textContent='Serviço de autenticação indisponível nesta versão.'};document.getElementById('emailRegister').onclick=()=>{const v=authValues();if(!v.name||!v.email||v.password.length<6){authNotice.textContent='Preencha nome, e-mail e senha com pelo menos 6 caracteres.';return}authNotice.textContent='Criando sua conta...';if(window.SinucaFirebase)SinucaFirebase.register(v.email,v.password,v.name);else authNotice.textContent='Serviço de autenticação indisponível nesta versão.'};document.getElementById('emailReset').onclick=()=>{const v=authValues();if(!v.email){authNotice.textContent='Digite seu e-mail primeiro.';return}authNotice.textContent='Enviando link...';if(window.SinucaFirebase)SinucaFirebase.resetPassword(v.email);else authNotice.textContent='Serviço de autenticação indisponível nesta versão.'};window.__sinucaAuthenticated=false;window.__sinucaGuest=false;window.onFirebaseAuthResult=result=>{authNotice.textContent=result.message||'';if(result.ok&&result.uid){window.__sinucaAuthenticated=true;window.__sinucaGuest=false;localStorage.removeItem('sinuca_guest_session');if(result.name)playerName=result.name;else if(result.email)playerName=result.email.split('@')[0];localStorage.setItem('sinuca_player_name',playerName);document.getElementById('loginScreen').style.display='none';document.getElementById('mainMenu').style.display='flex';const scoreEl=document.getElementById('score');if(scoreEl)scoreEl.textContent=playerName+' · '+shots+' TACADAS'}};if(window.SinucaFirebase)SinucaFirebase.restoreSession();document.getElementById('openMenu').onclick=()=>showPanel('pause');
 
