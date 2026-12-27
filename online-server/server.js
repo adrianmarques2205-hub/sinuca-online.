@@ -2,18 +2,20 @@
 const http=require('http');
 const crypto=require('crypto');
 const {URL}=require('url');
-const admin=require('firebase-admin');
+const {getApps,initializeApp,cert,applicationDefault}=require('firebase-admin/app');
+const {getAuth}=require('firebase-admin/auth');
+const {getFirestore,FieldValue,Timestamp}=require('firebase-admin/firestore');
 const {WebSocketServer,WebSocket}=require('ws');
 
 function initFirebase(){
-  if(admin.apps.length)return;
+  if(getApps().length)return;
   const raw=process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
-  if(raw){admin.initializeApp({credential:admin.credential.cert(JSON.parse(raw))});return;}
-  if(process.env.GOOGLE_APPLICATION_CREDENTIALS){admin.initializeApp({credential:admin.credential.applicationDefault()});return;}
+  if(raw){initializeApp({credential:cert(JSON.parse(raw))});return;}
+  if(process.env.GOOGLE_APPLICATION_CREDENTIALS){initializeApp({credential:applicationDefault()});return;}
   throw new Error('Configure FIREBASE_SERVICE_ACCOUNT_JSON no Render antes de iniciar o servidor.');
 }
 initFirebase();
-const db=admin.firestore(),auth=admin.auth();
+const db=getFirestore(),auth=getAuth();
 const PORT=Number(process.env.PORT)||8080;
 const MAX_BODY=24*1024,MAX_WS=32*1024;
 const rooms=new Map(),queue=[];
@@ -23,7 +25,7 @@ const catalog={
  tables:[['Brasil',0],['EUA',2150],['Japão',2800],['México',3450],['França',4100],['Reino Unido',4750],['Diamante',5400],['Vulcânica',6050],['Glacial',6700],['Cósmica',7350]].map(([name,price])=>({id:name.toLowerCase().replace(/[^a-z0-9]+/g,'_'),name,price}))
 };
 const rate=new Map();
-const now=()=>admin.firestore.FieldValue.serverTimestamp();
+const now=()=>FieldValue.serverTimestamp();
 const clean=(v,n=40)=>String(v??'').trim().replace(/[<>]/g,'').slice(0,n);
 const json=(res,status,data)=>{res.writeHead(status,{'content-type':'application/json; charset=utf-8','cache-control':'no-store','access-control-allow-origin':'*','vary':'origin','x-content-type-options':'nosniff','referrer-policy':'no-referrer'});res.end(JSON.stringify(data));};
 function limited(uid,key,limit=30,windowMs=60000){const k=uid+':'+key,t=Date.now(),a=(rate.get(k)||[]).filter(x=>t-x<windowMs);if(a.length>=limit){rate.set(k,a);return false;}a.push(t);rate.set(k,a);return true;}
@@ -111,7 +113,7 @@ async function handleApi(req,res,url){
  if(path==='/api/clubs/join'&&method==='POST'){
   const tag=clean(body.tag,12).toUpperCase(),snap=await db.collection('clubs').where('tag','==',tag).limit(1).get();if(snap.empty)return json(res,404,{error:'Clube não encontrado.'});
   const c=snap.docs[0],ref=db.collection('clubMembers').doc(c.id+'_'+uid);
-  await db.runTransaction(async tx=>{const m=await tx.get(ref);if(m.exists)return;tx.set(ref,{clubId:c.id,uid,role:'member',joinedAt:now()});tx.update(c.ref,{memberCount:admin.firestore.FieldValue.increment(1)});});
+  await db.runTransaction(async tx=>{const m=await tx.get(ref);if(m.exists)return;tx.set(ref,{clubId:c.id,uid,role:'member',joinedAt:now()});tx.update(c.ref,{memberCount:FieldValue.increment(1)});});
   return json(res,200,{ok:true,club:{id:c.id,name:c.data().name,tag:c.data().tag}});
  }
  const clubChat=path.match(/^\/api\/clubs\/([A-Za-z0-9]+)\/messages$/);
@@ -138,7 +140,7 @@ async function handleApi(req,res,url){
  const joinTournament=path.match(/^\/api\/tournaments\/([A-Za-z0-9]+)\/join$/);
  if(joinTournament&&method==='POST'){
   const ref=db.collection('tournaments').doc(joinTournament[1]);
-  await db.runTransaction(async tx=>{const s=await tx.get(ref);if(!s.exists||s.data().status!=='open')throw Object.assign(new Error('Inscrições encerradas.'),{status:409});const p=s.data().players||[];if(p.includes(uid))return;if(p.length>=s.data().maxPlayers)throw Object.assign(new Error('Torneio lotado.'),{status:409});tx.update(ref,{players:admin.firestore.FieldValue.arrayUnion(uid)});});
+  await db.runTransaction(async tx=>{const s=await tx.get(ref);if(!s.exists||s.data().status!=='open')throw Object.assign(new Error('Inscrições encerradas.'),{status:409});const p=s.data().players||[];if(p.includes(uid))return;if(p.length>=s.data().maxPlayers)throw Object.assign(new Error('Torneio lotado.'),{status:409});tx.update(ref,{players:FieldValue.arrayUnion(uid)});});
   return json(res,200,{ok:true});
  }
  if(path==='/api/leaderboard'&&method==='GET'){
@@ -146,7 +148,7 @@ async function handleApi(req,res,url){
   return json(res,200,{players:snap.docs.map(d=>{const p=d.data();return {playerTag:p.playerTag,displayName:p.displayName||'Jogador',avatar:p.avatar||'🎱',xp:p.xp||0,wins:p.wins||0};})});
  }
  if(path==='/api/season'&&method==='GET'){
-  const ref=db.collection('seasons').doc('current'),s=await ref.get();if(!s.exists){const start=Date.now(),season={name:'Temporada Arena',status:'active',startsAt:admin.firestore.Timestamp.fromMillis(start),endsAt:admin.firestore.Timestamp.fromMillis(start+28*86400000),durationDays:28};await ref.set(season);return json(res,200,season);}
+  const ref=db.collection('seasons').doc('current'),s=await ref.get();if(!s.exists){const start=Date.now(),season={name:'Temporada Arena',status:'active',startsAt:Timestamp.fromMillis(start),endsAt:Timestamp.fromMillis(start+28*86400000),durationDays:28};await ref.set(season);return json(res,200,season);}
   return json(res,200,s.data());
  }
  const startTournament=path.match(/^\/api\/tournaments\/([A-Za-z0-9]+)\/start$/);
