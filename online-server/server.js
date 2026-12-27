@@ -18,7 +18,7 @@ initFirebase();
 const db=getFirestore(),auth=getAuth();
 const PORT=Number(process.env.PORT)||8080;
 const MAX_BODY=24*1024,MAX_WS=32*1024;
-const rooms=new Map(),queue=[];
+const rooms=new Map(),queue=[],tournamentWaiting=new Map();
 const catalog={
  cues:[['Taco Clássico',0],['Taco de Carvalho',500],['Taco Rubi',1200],['Taco Lendário',2500],['Taco Dragão',4000],['Taco Neon',6000],['Taco Carbono',8500],['Taco Fênix',12000],['Taco Safira',18000],['Taco Imperial',25000],['Taco Prisma',32000],['Taco Eclipse',38000],['Taco Tempestade',46000],['Taco Cósmico',55000]].map(([name,price])=>({id:name.normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'_'),name,price})),
  cloths:[['Verde Clássico',0],['Azul Torneio',900],['Vermelho Rubi',1400],['Verde Floresta',1800],['Azul Royal',2400],['Roxo Noturno',3200],['Bordô Premium',4200],['Carvão',5000],['Gelo Ártico',6200],['Jade Imperial',7400],['Magma',8600],['Nebulosa',9800]].map(([name,price])=>({id:name.toLowerCase().replace(/[^a-z0-9]+/g,'_'),name,price})),
@@ -168,10 +168,10 @@ async function handleApi(req,res,url){
  return json(res,404,{error:'Rota não encontrada'});
 }
 function send(ws,obj){if(ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify(obj));}
-function removeFromQueue(ws){const i=queue.indexOf(ws);if(i>=0)queue.splice(i,1);}
+function removeFromQueue(ws){const i=queue.indexOf(ws);if(i>=0)queue.splice(i,1);if(ws.tournamentWait){if(tournamentWaiting.get(ws.tournamentWait)===ws)tournamentWaiting.delete(ws.tournamentWait);ws.tournamentWait=null;}}
 function leave(ws){removeFromQueue(ws);if(!ws.room)return;const r=rooms.get(ws.room);if(r){r.players.delete(ws);if(r.host===ws){for(const p of r.players){send(p,{type:'room_closed',message:'O anfitrião saiu. A sala foi encerrada.'});p.room=null;}r.players.clear();rooms.delete(r.code);}else{for(const p of r.players)send(p,{type:'peer',connected:false});if(!r.players.size)rooms.delete(r.code);}}ws.room=null;}
 function roomCode(){return crypto.randomBytes(3).toString('hex').toUpperCase();}
-function createRoom(a,b,kind){let code;do{code=roomCode()}while(rooms.has(code));const room={code,players:new Set([a,...(b?[b]:[])]),host:a,turn:0,createdAt:Date.now(),lastState:null,mode:'8ball'};rooms.set(code,room);a.room=code;a.seat=0;if(b){b.room=code;b.seat=1;}for(const p of room.players)send(p,{type:'room',code,seat:p.seat,match:kind,players:[...room.players].map(x=>({uid:x.uid,seat:x.seat}))});if(b)for(const p of room.players)send(p,{type:'peer',connected:true});}
+function createRoom(a,b,kind,tournament=null){let code;do{code=roomCode()}while(rooms.has(code));const room={code,players:new Set([a,...(b?[b]:[])]),host:a,turn:0,createdAt:Date.now(),lastState:null,mode:tournament?.mode==='9ball'?'9ball':'8ball',tournament};rooms.set(code,room);a.room=code;a.seat=0;if(b){b.room=code;b.seat=1;}for(const p of room.players)send(p,{type:'room',code,seat:p.seat,match:kind,tournament,players:[...room.players].map(x=>({uid:x.uid,seat:x.seat}))});if(b){for(const p of room.players)send(p,{type:'peer',connected:true});if(tournament)for(const p of room.players)send(p,{type:'start',mode:room.mode,host:p===room.host,tournament});}}
 async function verifySocket(req){const u=new URL(req.url,'http://localhost'),token=u.searchParams.get('token');if(!token)throw new Error('auth_required');return auth.verifyIdToken(token,true);}
 const server=http.createServer(async(req,res)=>{
  const url=new URL(req.url,'http://localhost');
@@ -187,6 +187,18 @@ wss.on('connection',ws=>{
   try {
   let m;try{m=JSON.parse(raw.toString())}catch{return send(ws,{type:'error',message:'Mensagem inválida.'});}
   if(!limited(ws.uid,'ws:'+String(m.type||''),90))return send(ws,{type:'error',message:'Limite de mensagens excedido.'});
+  if(m.type==='tournament_match'){
+   const tournamentId=clean(m.tournamentId,64),matchId=Number(m.matchId),ref=db.collection('tournaments').doc(tournamentId),snap=await ref.get();
+   if(!snap.exists||snap.data().status!=='running')return send(ws,{type:'error',message:'Torneio indisponível.'});
+   const t=snap.data(),match=(t.matches||[])[matchId];if(!match||match.status!=='pending'||![match.playerA,match.playerB].includes(ws.uid))return send(ws,{type:'error',message:'Você não participa deste confronto ou ele já foi iniciado.'});
+   const key=tournamentId+'_'+matchId,waiting=tournamentWaiting.get(key);
+   if(!waiting){tournamentWaiting.set(key,ws);ws.tournamentWait=key;return send(ws,{type:'tournament_wait',message:'Aguardando o outro jogador do confronto.'});}
+   if(waiting===ws||waiting.uid===ws.uid)return send(ws,{type:'error',message:'O adversário precisa entrar com outra conta.'});
+   if(waiting.room||waiting.readyState!==WebSocket.OPEN){tournamentWaiting.delete(key);ws.tournamentWait=null;return send(ws,{type:'error',message:'O outro jogador desconectou. Tente novamente.'});}
+   const playerA=waiting.uid===match.playerA?waiting:ws,playerB=waiting.uid===match.playerB?waiting:ws;
+   if(playerA.uid!==match.playerA||playerB.uid!==match.playerB)return send(ws,{type:'error',message:'Participantes do confronto inválidos.'});
+   tournamentWaiting.delete(key);waiting.tournamentWait=null;ws.tournamentWait=null;createRoom(playerA,playerB,'tournament',{tournamentId,matchId,mode:t.mode});return;
+  }
   if(m.type==='quick_match'){
    leave(ws);let other;while(queue.length&&!other){const c=queue.shift();if(c!==ws&&c.readyState===WebSocket.OPEN&&!c.room)other=c;}
    if(!other){queue.push(ws);return send(ws,{type:'queue',status:'waiting'});}createRoom(other,ws,'quick');return;
@@ -210,7 +222,7 @@ wss.on('connection',ws=>{
   if(m.type==='place_ball'){if(ws.seat!==r.turn)return send(ws,{type:'error',message:'Não é sua vez de posicionar a bola.'});const x=Number(m.x),y=Number(m.y);if(!Number.isFinite(x)||!Number.isFinite(y)||x<83||x>1197||y<73||y>647)return send(ws,{type:'error',message:'Posição inválida para a bola branca.'});if(ws!==r.host)send(r.host,{type:'place_ball',x,y,seat:ws.seat});return;}
   if(m.type==='leave'){leave(ws);send(ws,{type:'left'});}
   if(m.type==='turn_update'&&ws===r.host){const seat=Number(m.seat);if(seat===0||seat===1){r.turn=seat;for(const p of r.players)send(p,{type:'turn',seat});}}
-  if(m.type==='result'&&ws===r.host){const winner=Number(m.winner);if((winner===0||winner===1)&&r.players.size===2){const players=[...r.players],winnerPlayer=players.find(p=>p.seat===winner);for(const p of r.players)send(p,{type:'result',winner});if(winnerPlayer){const winnerRef=db.collection('users').doc(winnerPlayer.uid),loserPlayer=players.find(p=>p.seat!==winner),loserRef=db.collection('users').doc(loserPlayer.uid);await db.runTransaction(async tx=>{const [w,l]=await Promise.all([tx.get(winnerRef),tx.get(loserRef)]);const wp=w.data()||{},lp=l.data()||{};tx.set(winnerRef,{xp:(wp.xp||0)+100,seasonXp:(wp.seasonXp||0)+100,wins:(wp.wins||0)+1,updatedAt:now()},{merge:true});tx.set(loserRef,{losses:(lp.losses||0)+1,updatedAt:now()},{merge:true});});}rooms.delete(r.code);for(const p of r.players)p.room=null;}}
+  if(m.type==='result'&&ws===r.host){const winner=Number(m.winner);if((winner===0||winner===1)&&r.players.size===2){const players=[...r.players],winnerPlayer=players.find(p=>p.seat===winner);for(const p of r.players)send(p,{type:'result',winner,winnerUid:winnerPlayer?.uid||null,tournament:r.tournament||null});if(winnerPlayer){const winnerRef=db.collection('users').doc(winnerPlayer.uid),loserPlayer=players.find(p=>p.seat!==winner),loserRef=db.collection('users').doc(loserPlayer.uid);await db.runTransaction(async tx=>{const [w,l]=await Promise.all([tx.get(winnerRef),tx.get(loserRef)]);const wp=w.data()||{},lp=l.data()||{};tx.set(winnerRef,{xp:(wp.xp||0)+100,seasonXp:(wp.seasonXp||0)+100,wins:(wp.wins||0)+1,updatedAt:now()},{merge:true});tx.set(loserRef,{losses:(lp.losses||0)+1,updatedAt:now()},{merge:true});});}rooms.delete(r.code);for(const p of r.players)p.room=null;}}
   }catch(e){console.error('WebSocket operation failed',e);send(ws,{type:'error',message:'Falha interna no servidor. Tente novamente.'});}
  });
  ws.on('close',()=>leave(ws));ws.on('error',()=>leave(ws));
