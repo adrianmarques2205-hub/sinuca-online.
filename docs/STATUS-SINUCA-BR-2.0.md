@@ -34,6 +34,7 @@
 - Servidor Node.js 24 em `online-server/server.js`, com Firebase Admin v14 via imports modulares, verificação de ID tokens, REST autenticada e WebSocket autenticado.
 - Salas privadas e fila rápida, limite de dois jogadores, controle de turnos, sincronização do estado da mesa e reposicionamento da bola branca.
 - Perfil remoto com tag pública; amigos e pedidos; clubes com mensagens persistidas; torneios eliminatórios com confirmação dupla de resultados; ranking XP; temporada; inventário e moedas remotos; compras cosméticas e melhorias de tacos; recompensa diária.
+- O servidor agora rejeita snapshots de mesa com coordenadas/velocidades não finitas, bolas duplicadas, identificadores fora da faixa ou ausência da bola branca; limita a frequência de snapshots e exige estado final declarado como vencedor e bolas paradas antes de aceitar um resultado.
 - A ponte Android agora entrega Firebase ID Token ao JavaScript sem inserir chave administrativa no aplicativo.
 - `firestore.rules`, `firebase.json` e `.firebaserc` preparados. O cliente não pode alterar diretamente XP, moedas, inventário ou dados sociais/competitivos.
 - CI do servidor verifica sintaxe de `server.js`, imports modulares do Firebase Admin e JavaScript do WebView. A auditoria npm após atualizar Firebase Admin v14 reportou 0 vulnerabilidades; scripts de instalação permitidos ficam fixados por versão.
