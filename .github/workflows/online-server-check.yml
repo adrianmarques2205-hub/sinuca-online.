@@ -22,7 +22,7 @@ jobs:
         with:
           node-version: '24'
       - name: Install dependencies
-        run: npm install
+        run: npm install --strict-allow-scripts
       - name: Check server JavaScript syntax
         run: npm run check
       - name: Summarize dependency audit
