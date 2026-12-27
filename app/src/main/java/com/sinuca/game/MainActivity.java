@@ -6,6 +6,9 @@ import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.webkit.WebChromeClient;
+import android.webkit.ConsoleMessage;
+import android.util.Log;
 import android.webkit.WebResourceRequest;
 import android.view.View;
 
@@ -56,10 +59,19 @@ public class MainActivity extends Activity {
       }
       @Override public void onPageFinished(WebView view, String url) {
         super.onPageFinished(view, url);
+        view.evaluateJavascript("(function(){return !!window.__sinucaBootComplete})()", value -> Log.i("SinucaBoot", "complete=" + value));
         FirebaseUser user = auth.getCurrentUser();
         if (user != null) {
           sendResult(true, "Sessão restaurada.", user);
         }
+      }
+    });
+    webView.setWebChromeClient(new WebChromeClient() {
+      @Override public boolean onConsoleMessage(ConsoleMessage message) {
+        if (message.messageLevel() == ConsoleMessage.MessageLevel.ERROR) {
+          Log.e("SinucaWeb", message.message() + " @" + message.sourceId() + ":" + message.lineNumber());
+        }
+        return true;
       }
     });
     setContentView(webView);
