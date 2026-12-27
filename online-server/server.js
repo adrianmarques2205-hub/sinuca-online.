@@ -211,7 +211,7 @@ wss.on('connection',ws=>{
   const r=rooms.get(ws.room);if(!r)return send(ws,{type:'error',message:'Entre em uma sala primeiro.'});
   if(m.type==='start'){if(r.players.size!==2)return send(ws,{type:'error',message:'Aguardando o segundo jogador.'});r.started=true;r.turn=0;r.mode=m.mode==='9ball'?'9ball':'8ball';for(const p of r.players)send(p,{type:'start',mode:r.mode,host:p===r.host});return;}
   if(m.type==='shot'){
-   if(r.players.size!==2||ws.seat!==r.turn)return send(ws,{type:'error',message:'Não é sua vez.'});
+   if(!r.started||r.players.size!==2||ws.seat!==r.turn)return send(ws,{type:'error',message:'A partida ainda não começou ou não é sua vez.'});
    const x=Number(m.x),y=Number(m.y),power=Number(m.power);if(!Number.isFinite(x)||!Number.isFinite(y)||!Number.isFinite(power)||Math.abs(x)>1280||Math.abs(y)>720||power<0||power>1)return send(ws,{type:'error',message:'Tacada inválida.'});
    r.shots++;r.turn=1-r.turn;for(const p of r.players){send(p,{type:'turn',seat:r.turn});if(p!==ws)send(p,{type:'shot',seat:ws.seat,x,y,power,spinX:Math.max(-1,Math.min(1,Number(m.spinX)||0)),spinY:Math.max(-1,Math.min(1,Number(m.spinY)||0)),turn:r.turn});}return;
   }
