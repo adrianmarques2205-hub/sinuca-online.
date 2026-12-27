@@ -29,3 +29,25 @@
 5. Validar regras do Firestore e autenticação em conta de teste.
 6. Corrigir protocolo online com servidor presente e testar uma partida completa entre dois aparelhos.
 7. Comparar SHA-256 do certificado do APK novo e do APK instalado antes de orientar atualização.
+
+## Infraestrutura online — implementação de MVP
+- Servidor Node.js 24 em `online-server/server.js`, com Firebase Admin, verificação de ID tokens, REST autenticada e WebSocket autenticado.
+- Salas privadas e fila rápida, limite de dois jogadores, controle de turnos, sincronização do estado da mesa e reposicionamento da bola branca.
+- Perfil remoto com tag pública; amigos e pedidos; clubes com mensagens persistidas; torneios eliminatórios com confirmação dupla de resultados; ranking XP; temporada; inventário e moedas remotos; compras cosméticas e melhorias de tacos; recompensa diária.
+- A ponte Android agora entrega Firebase ID Token ao JavaScript sem inserir chave administrativa no aplicativo.
+- `firestore.rules`, `firebase.json` e `.firebaserc` preparados. O cliente não pode alterar diretamente XP, moedas, inventário ou dados sociais/competitivos.
+- CI do servidor verifica sintaxe de `server.js` e do script do WebView. A execução de referência no commit `13023090acff4cf01436404ca1a2457491c9558e` concluiu com sucesso.
+
+## Bloqueios externos e limites de produção
+- O serviço Render `sinuca2d-online` existe, mas está configurado para a branch `main`; a branch de desenvolvimento é `work/sinuca-br-2.0-polish`.
+- O serviço não lista variáveis de ambiente próprias. Antes do deploy desta versão, configurar `FIREBASE_SERVICE_ACCOUNT_JSON` com chave privada do projeto Firebase `sinuca-br-82f3d`, atualizar a branch de deploy e publicar as regras Firestore com Firebase CLI.
+- A física da partida ainda é executada no aparelho do anfitrião. O servidor valida identidade, sala e turno, mas não valida fisicamente colisões, encaçapamentos ou regras; não é anti-cheat autoritativo.
+- Torneios usam confirmação dupla, mas ainda não vinculam automaticamente cada confronto a uma sala online.
+- Mensagens de clubes ficam persistidas, sem push/entrega em tempo real.
+- Missões de tacadas continuam locais. Recompensa diária, inventário e moedas cosméticas são remotos.
+- Google Play Billing e validação de pagamentos reais ainda não implementados.
+- O serviço Render não foi atualizado nem implantado nesta rodada por falta da credencial administrativa Firebase. Não declarar recursos online ativos até configurar e testar o deploy.
+
+## Política de compilação
+- O workflow de APK foi alterado para `workflow_dispatch` somente, evitando builds automáticos durante novas alterações.
+- Não gerar APK até autorização explícita e conclusão da integração/testes online.
