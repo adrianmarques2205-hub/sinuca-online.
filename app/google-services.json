@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1030637465165",
+    "project_id": "sinuca-br-82f3d",
+    "storage_bucket": "sinuca-br-82f3d.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1030637465165:android:7605a9886ac4f89492f604",
+        "android_client_info": {
+          "package_name": "com.sinucabr.game.v2"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAZ2mKBcOuq-nx2PT53OTTNbuLGBmGC_Sc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
