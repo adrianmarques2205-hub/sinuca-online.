@@ -115,7 +115,20 @@ async function handleApi(req,res,url){
   const ref=db.collection('seasons').doc('current'),s=await ref.get();if(!s.exists)return json(res,200,{name:'Temporada Arena',status:'preparing',endsAt:null});
   return json(res,200,s.data());
  }
- if(path==='/api/progression'&&method==='POST'){
+ const startTournament=path.match(/^\/api\/tournaments\/([A-Za-z0-9]+)\/start$/);
+ if(startTournament&&method==='POST'){
+  const ref=db.collection('tournaments').doc(startTournament[1]);
+  await db.runTransaction(async tx=>{const snap=await tx.get(ref);if(!snap.exists||snap.data().owner!==uid)throw Object.assign(new Error('Somente o organizador pode iniciar.'),{status:403});const t=snap.data();if(t.status!=='open'||(t.players||[]).length<4)throw Object.assign(new Error('O torneio precisa de pelo menos 4 inscritos.'),{status:409});const players=[...t.players].sort(()=>Math.random()-.5),matches=[];for(let i=0;i<players.length;i+=2)matches.push({id:matches.length,playerA:players[i],playerB:players[i+1]||null,status:players[i+1]?'pending':'bye',winner:players[i+1]?null:players[i]});tx.update(ref,{status:'running',round:1,matches,updatedAt:now()});});
+  return json(res,200,{ok:true});
+ }
+ const reportMatch=path.match(/^\/api\/tournaments\/([A-Za-z0-9]+)\/matches\/(\d+)\/report$/);
+ if(reportMatch&&method==='POST'){
+  const ref=db.collection('tournaments').doc(reportMatch[1]),matchId=Number(reportMatch[2]),winner=clean(body.winnerUid,128);
+  await db.runTransaction(async tx=>{const snap=await tx.get(ref);if(!snap.exists||snap.data().status!=='running')throw Object.assign(new Error('Torneio não está em andamento.'),{status:409});const t=snap.data(),matches=t.matches||[],m=matches[matchId];if(!m||![m.playerA,m.playerB].includes(uid)||![m.playerA,m.playerB].includes(winner))throw Object.assign(new Error('Resultado ou participante inválido.'),{status:400});if(m.winner)throw Object.assign(new Error('Esta partida já foi decidida.'),{status:409});const reports={...(m.reports||{}),[uid]:winner};m.reports=reports;if(Object.keys(reports).length>=2){if(reports[m.playerA]!==reports[m.playerB])throw Object.assign(new Error('Os jogadores informaram resultados diferentes. Solicitem revisão.'),{status:409});m.winner=winner;m.status='complete';}else m.status='awaiting_confirmation';tx.update(ref,{matches,updatedAt:now()});});
+  return json(res,200,{ok:true,message:'Resultado registrado; aguardando confirmação do adversário.'});
+ }
+ if(path==='/api/progression'&&method==='POST')return json(res,403,{error:'XP competitivo só é concedido após resultado de partida registrado pelo servidor.'});
+
   const xp=Math.max(0,Math.min(150,Math.floor(Number(body.xp)||0))),result=body.result==='win'?'win':body.result==='loss'?'loss':'draw';
   await db.runTransaction(async tx=>{const ref=db.collection('users').doc(uid),s=await tx.get(ref),p=s.data()||{};tx.set(ref,{uid,playerTag:uid.slice(0,8).toUpperCase(),xp:(p.xp||0)+xp,seasonXp:(p.seasonXp||0)+xp,wins:(p.wins||0)+(result==='win'?1:0),losses:(p.losses||0)+(result==='loss'?1:0),updatedAt:now()},{merge:true});});
   return json(res,200,{ok:true});
@@ -162,7 +175,8 @@ wss.on('connection',ws=>{
    r.lastState=payload;for(const p of r.players)if(p!==ws)send(p,{type:'state',payload,turn:r.turn});
   }
   if(m.type==='leave'){leave(ws);send(ws,{type:'left'});}
-  if(m.type==='result'&&ws===r.host){const winner=Number(m.winner);if(winner===0||winner===1){for(const p of r.players)send(p,{type:'result',winner});rooms.delete(r.code);for(const p of r.players)p.room=null;}}
+  if(m.type==='turn_update'&&ws===r.host){const seat=Number(m.seat);if(seat===0||seat===1)r.turn=seat;}
+  if(m.type==='result'&&ws===r.host){const winner=Number(m.winner);if((winner===0||winner===1)&&r.players.size===2){const players=[...r.players],winnerPlayer=players.find(p=>p.seat===winner);for(const p of r.players)send(p,{type:'result',winner});if(winnerPlayer){const winnerRef=db.collection('users').doc(winnerPlayer.uid),loserPlayer=players.find(p=>p.seat!==winner),loserRef=db.collection('users').doc(loserPlayer.uid);await db.runTransaction(async tx=>{const [w,l]=await Promise.all([tx.get(winnerRef),tx.get(loserRef)]);const wp=w.data()||{},lp=l.data()||{};tx.set(winnerRef,{xp:(wp.xp||0)+100,seasonXp:(wp.seasonXp||0)+100,wins:(wp.wins||0)+1,updatedAt:now()},{merge:true});tx.set(loserRef,{losses:(lp.losses||0)+1,updatedAt:now()},{merge:true});});}rooms.delete(r.code);for(const p of r.players)p.room=null;}}
  });
  ws.on('close',()=>leave(ws));ws.on('error',()=>leave(ws));
 });
