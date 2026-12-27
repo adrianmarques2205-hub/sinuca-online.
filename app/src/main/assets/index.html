@@ -169,6 +169,34 @@ html,body{background:radial-gradient(ellipse at 50% -15%,#25483a 0%,#0b1915 48%,
 #panel[aria-hidden="false"]{z-index:80!important}
 #panel .pausePrimary{width:100%;padding:14px!important;margin:10px 0;background:linear-gradient(135deg,#d6ad62,#8c5a24)!important;color:#17100a!important;font-weight:900;border:1px solid #ffe2a0!important}
 #panel button{touch-action:manipulation}
+
+/* FIX MENU: mantém todos os cartões no fluxo e permite rolagem vertical no celular */
+#mainMenu{
+  display:flex!important;
+  height:100dvh!important;
+  min-height:100dvh!important;
+  overflow-y:auto!important;
+  overflow-x:hidden!important;
+  justify-content:flex-start!important;
+  align-items:center!important;
+  -webkit-overflow-scrolling:touch!important;
+  overscroll-behavior-y:contain!important;
+  touch-action:pan-y!important;
+}
+#mainMenu .menuHead,
+#mainMenu .menuHero{flex-shrink:0!important}
+#mainMenu .menuGrid{
+  display:grid!important;
+  flex:0 0 auto!important;
+  flex-shrink:0!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  grid-auto-rows:minmax(88px,auto)!important;
+  width:min(100%,900px)!important;
+  overflow:visible!important;
+  touch-action:pan-y!important;
+  padding-bottom:max(28px,env(safe-area-inset-bottom))!important;
+}
+#mainMenu .menuTile{min-height:88px!important;touch-action:pan-y!important}
 </style></head><body><section id="gameCover"><img class="coverArt" src="capa-sinuca-br.svg" alt="Capa do jogo Sinuca BR"><div class="coverActions"><strong>CARREGANDO SINUCA BR</strong><div class="loadingTrack"><i></i></div><span>PREPARANDO A MESA...</span></div></section><section id="loginScreen"><div class="loginCard"><div class="loginBall">8</div><h1>SINUCA BR</h1><p>Entre ou crie sua conta para jogar</p><input id="authName" class="authField" type="text" maxlength="24" autocomplete="nickname" placeholder="Nome do jogador (para cadastro)"><input id="authEmail" class="authField" type="email" maxlength="120" autocomplete="email" placeholder="Seu e-mail"><input id="authPassword" class="authField" type="password" minlength="6" autocomplete="current-password" placeholder="Senha (mínimo 6 caracteres)"><button id="emailLogin" class="social guest">ENTRAR COM E-MAIL</button><button id="emailRegister" class="social guest">CRIAR CONTA</button><button id="emailReset" class="social" style="background:#263d49;color:#fff;border:1px solid #77909c">ESQUECI MINHA SENHA</button><button id="loginGuest" class="social" style="background:#34434a;color:#fff;border:1px solid #667780">ENTRAR COMO VISITANTE</button><small id="loginNotice">Sua conta será protegida pelo Firebase Authentication.</small></div></section><section id="mainMenu"><div class="menuHead"><span>🎱 SINUCA BR <small style="font-size:9px;color:#a9c6ad;letter-spacing:3px">ARENA</small></span><span id="menuCoins">🪙 2.500</span><button id="menuSound" type="button" aria-label="Ativar ou silenciar sons">🔊 SOM</button></div><div class="menuHero" id="tableEntry" role="button" tabindex="0"><img src="capa-sinuca-br.svg" alt="Mesa de sinuca Sinuca BR"><strong>SINUCA BR</strong><small>TOQUE NA MESA PARA ENTRAR E JOGAR</small></div><div class="menuGrid"><button class="menuTile" data-page="cues"><b>🎱 MEUS TACOS</b>Equipar e escolher taco</button><button class="menuTile" data-page="shop"><b>🛒 LOJA</b>Ver tacos disponíveis</button><button class="menuTile" data-page="profile"><b>👤 PERFIL</b>Seu jogador e estatísticas</button><button class="menuTile" data-page="friends"><b>👥 AMIGOS</b>Jogar com amigos</button><button class="menuTile" data-page="practice"><b>🎯 TREINO</b>Praticar tacadas</button><button class="menuTile" data-page="tables"><b>🌍 MESAS DO MUNDO</b>Temas de países</button><button class="menuTile" data-page="events"><b>🏆 EVENTOS</b>Competições online</button><button class="menuTile" data-page="home"><b>🏆 MODOS DE JOGO</b>Partida rápida</button></div></section><div id="app"><div class="top"><div class="brand">🎱 SINUCA BR</div><div class="score" id="score">JOGADOR 1 · 0 TACADAS</div><button id="openMenu">MENU</button><button id="gameSettings">CONFIG</button><button id="spinToggle">EFEITO</button><button id="replayButton" onclick="startReplay()">REPETIR</button></div><canvas id="game" width="1280" height="720"></canvas><footer id="hudline">Arraste para trás da bola branca para mirar e controlar a força.</footer><div id="hub"><button data-panel="home">MENU</button><button data-panel="shop">LOJA</button><button data-panel="cues">MEUS TACOS</button><button data-panel="profile">PERFIL</button><button data-panel="friends">JOGAR COM AMIGOS</button><button data-panel="practice">TREINO</button><button data-panel="missions">MISSÕES</button></div><div id="panel"><button class="close" id="closePanel">← VOLTAR AO MENU</button><div id="panelContent"></div></div><div id="powerBox" aria-label="Puxe para definir a força"><div id="powerFill"></div><div id="powerKnob"></div></div><div id="powerLabel">FORÇA</div><div id="spinControl" aria-label="Controle de efeito"><strong>EFEITO DA BOLA</strong><div id="spinPad"><i id="spinDot"></i></div><small id="spinValue">Centro · sem efeito</small><button id="spinApply">APLICAR</button></div></div>
 <script>
 (()=>{const c=document.getElementById('game');let g=c.getContext('2d');const W=1280,H=720,T={x:66,y:56,w:1148,h:608},R=17,pockets=[],balls=[];let aim=null,aiming=false,powerDragging=false,shots=0,moving=false,trail=[],powerPct=0,ballInHand=false,shotActive=false,shotHadContact=false,firstHit=null,shotPocketed=[],playerTurn=1,ballGroup=null,matchWinner=null,replayFrames=[],replayMode=false,replayIndex=0,replayTick=0,pocketFx=[],practiceMode='',practiceScore=0,coins=Math.max(0,Number(localStorage.getItem('sinuca_demo_coins'))||2500),selectedCue=(localStorage.getItem('sinuca_selected_cue')||'Taco Clássico'),playerName=(localStorage.getItem('sinuca_player_name')||'Jogador 1'),selectedAvatar='👩🏻‍🎤',onlineSocket=null,onlineRole=null,onlineCode='';const SERVER_URL='wss://sinuca2d-online.onrender.com';
