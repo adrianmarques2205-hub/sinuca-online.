@@ -1,47 +1,171 @@
-const http = require('http');
-const WebSocket = require('ws');
-const crypto = require('crypto');
-const server = http.createServer((req,res)=>{
-  if(req.url==='/health'){res.writeHead(200,{'content-type':'application/json'});return res.end(JSON.stringify({ok:true,service:'sinuca2d-online'}));}
-  res.writeHead(200,{'content-type':'text/plain'});res.end('Sinuca 2D online server');
-});
-const wss = new WebSocket.Server({server});
-const rooms = new Map();
-const matchmaking = [];
-const code = () => crypto.randomBytes(3).toString('hex').toUpperCase();
+'use strict';
+const http=require('http');
+const crypto=require('crypto');
+const {URL}=require('url');
+const admin=require('firebase-admin');
+const {WebSocketServer,WebSocket}=require('ws');
+
+function initFirebase(){
+  if(admin.apps.length)return;
+  const raw=process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+  if(raw){admin.initializeApp({credential:admin.credential.cert(JSON.parse(raw))});return;}
+  if(process.env.GOOGLE_APPLICATION_CREDENTIALS){admin.initializeApp({credential:admin.credential.applicationDefault()});return;}
+  throw new Error('Configure FIREBASE_SERVICE_ACCOUNT_JSON no Render antes de iniciar o servidor.');
+}
+initFirebase();
+const db=admin.firestore(),auth=admin.auth();
+const PORT=Number(process.env.PORT)||8080;
+const MAX_BODY=24*1024,MAX_WS=32*1024;
+const rooms=new Map(),queue=[];
+const rate=new Map();
+const now=()=>admin.firestore.FieldValue.serverTimestamp();
+const clean=(v,n=40)=>String(v??'').trim().replace(/[<>]/g,'').slice(0,n);
+const json=(res,status,data)=>{res.writeHead(status,{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});res.end(JSON.stringify(data));};
+function limited(uid,key,limit=30,windowMs=60000){const k=uid+':'+key,t=Date.now(),a=(rate.get(k)||[]).filter(x=>t-x<windowMs);if(a.length>=limit){rate.set(k,a);return false;}a.push(t);rate.set(k,a);return true;}
+async function readBody(req){let data='';for await(const chunk of req){data+=chunk;if(data.length>MAX_BODY)throw Object.assign(new Error('Corpo muito grande'),{status:413});}try{return data?JSON.parse(data):{};}catch{throw Object.assign(new Error('JSON inválido'),{status:400});}}
+async function userFor(req){const h=req.headers.authorization||'',m=h.match(/^Bearer (.+)$/i);if(!m)throw Object.assign(new Error('Faça login para continuar.'),{status:401});try{return await auth.verifyIdToken(m[1],true);}catch{throw Object.assign(new Error('Sessão inválida ou expirada. Entre novamente.'),{status:401});}}
+async function profile(uid){const ref=db.collection('users').doc(uid),snap=await ref.get();if(!snap.exists){const p={uid,playerTag:uid.slice(0,8).toUpperCase(),displayName:'Jogador',xp:0,wins:0,losses:0,createdAt:now(),updatedAt:now()};await ref.set(p,{merge:true});return p;}return snap.data();}
+function safeProfile(d){return {uid:d.uid,playerTag:d.playerTag,displayName:d.displayName||'Jogador',avatar:d.avatar||'🎱',xp:d.xp||0,wins:d.wins||0,losses:d.losses||0,seasonXp:d.seasonXp||0};}
+async function handleApi(req,res,url){
+ const path=url.pathname,method=req.method;
+ if(path==='/health'&&method==='GET')return json(res,200,{ok:true,service:'sinuca2d-online',auth:'firebase',realtime:true});
+ if(!path.startsWith('/api/'))return json(res,404,{error:'Rota não encontrada'});
+ const u=await userFor(req),uid=u.uid;
+ if(!limited(uid,path,60))return json(res,429,{error:'Muitas solicitações. Aguarde um pouco.'});
+ const body=['POST','PATCH','PUT'].includes(method)?await readBody(req):{};
+ if(path==='/api/me'&&method==='GET'){const p=await profile(uid);return json(res,200,safeProfile(p));}
+ if(path==='/api/me'&&method==='PATCH'){
+  const displayName=clean(body.displayName,18),avatar=clean(body.avatar,12);
+  if(displayName.length<2)return json(res,400,{error:'Nome deve ter pelo menos 2 caracteres.'});
+  await db.collection('users').doc(uid).set({uid,playerTag:uid.slice(0,8).toUpperCase(),displayName,avatar:avatar||'🎱',updatedAt:now()},{merge:true});
+  return json(res,200,safeProfile(await profile(uid)));
+ }
+ if(path==='/api/friends'&&method==='GET'){
+  const [a,b]=await Promise.all([db.collection('friendships').where('userA','==',uid).get(),db.collection('friendships').where('userB','==',uid).get()]);
+  const ids=[...a.docs,...b.docs].map(d=>{const x=d.data();return x.userA===uid?x.userB:x.userA;});
+  const people=await Promise.all(ids.map(async id=>{const p=await profile(id);return safeProfile(p)}));
+  const incoming=await db.collection('friendRequests').where('to','==',uid).where('status','==','pending').limit(30).get();
+  return json(res,200,{friends:people,incoming:incoming.docs.map(d=>({id:d.id,from:d.data().from,fromTag:d.data().fromTag,fromName:d.data().fromName}))});
+ }
+ if(path==='/api/friends/request'&&method==='POST'){
+  const tag=clean(body.playerTag,12).toUpperCase();if(!tag)return json(res,400,{error:'Informe o código do jogador.'});
+  const found=await db.collection('users').where('playerTag','==',tag).limit(1).get();if(found.empty)return json(res,404,{error:'Jogador não encontrado.'});
+  const target=found.docs[0].id;if(target===uid)return json(res,400,{error:'Você não pode adicionar a si mesmo.'});
+  const id=[uid,target].sort().join('_'),fr=db.collection('friendships').doc(id);if((await fr.get()).exists)return json(res,409,{error:'Vocês já são amigos.'});
+  const reqId=uid+'_'+target,ref=db.collection('friendRequests').doc(reqId);
+  await ref.set({from:uid,to:target,fromTag:uid.slice(0,8).toUpperCase(),fromName:clean((await profile(uid)).displayName,18),status:'pending',createdAt:now()},{merge:true});
+  return json(res,201,{ok:true,message:'Pedido de amizade enviado.'});
+ }
+ const accept=path.match(/^\/api\/friends\/requests\/([A-Za-z0-9_-]+)\/accept$/);
+ if(accept&&method==='POST'){
+  const ref=db.collection('friendRequests').doc(accept[1]);
+  await db.runTransaction(async tx=>{const s=await tx.get(ref);if(!s.exists||s.data().to!==uid||s.data().status!=='pending')throw Object.assign(new Error('Pedido não encontrado.'),{status:404});const x=s.data(),id=[x.from,x.to].sort().join('_');tx.set(db.collection('friendships').doc(id),{userA:[x.from,x.to].sort()[0],userB:[x.from,x.to].sort()[1],createdAt:now()});tx.update(ref,{status:'accepted',acceptedAt:now()});});
+  return json(res,200,{ok:true});
+ }
+ if(path==='/api/clubs'&&method==='GET'){
+  const snap=await db.collection('clubMembers').where('uid','==',uid).limit(20).get();
+  const clubs=await Promise.all(snap.docs.map(async d=>{const c=await db.collection('clubs').doc(d.data().clubId).get();return c.exists?{id:c.id,...c.data()}:null;}));
+  return json(res,200,{clubs:clubs.filter(Boolean)});
+ }
+ if(path==='/api/clubs'&&method==='POST'){
+  const name=clean(body.name,24);if(name.length<3)return json(res,400,{error:'Nome do clube deve ter pelo menos 3 caracteres.'});
+  const ref=db.collection('clubs').doc(),tag=crypto.randomBytes(3).toString('hex').toUpperCase();
+  await ref.set({name,tag,owner:uid,memberCount:1,createdAt:now(),description:clean(body.description,100)});
+  await db.collection('clubMembers').doc(ref.id+'_'+uid).set({clubId:ref.id,uid,role:'owner',joinedAt:now()});
+  return json(res,201,{id:ref.id,name,tag,role:'owner'});
+ }
+ if(path==='/api/clubs/join'&&method==='POST'){
+  const tag=clean(body.tag,12).toUpperCase(),snap=await db.collection('clubs').where('tag','==',tag).limit(1).get();if(snap.empty)return json(res,404,{error:'Clube não encontrado.'});
+  const c=snap.docs[0],ref=db.collection('clubMembers').doc(c.id+'_'+uid);
+  await db.runTransaction(async tx=>{const m=await tx.get(ref);if(m.exists)return;tx.set(ref,{clubId:c.id,uid,role:'member',joinedAt:now()});tx.update(c.ref,{memberCount:admin.firestore.FieldValue.increment(1)});});
+  return json(res,200,{ok:true,club:{id:c.id,name:c.data().name,tag:c.data().tag}});
+ }
+ const clubChat=path.match(/^\/api\/clubs\/([A-Za-z0-9]+)\/messages$/);
+ if(clubChat&&method==='GET'){
+  const member=await db.collection('clubMembers').doc(clubChat[1]+'_'+uid).get();if(!member.exists)return json(res,403,{error:'Você não faz parte deste clube.'});
+  const msgs=await db.collection('clubs').doc(clubChat[1]).collection('messages').orderBy('createdAt','desc').limit(40).get();
+  return json(res,200,{messages:msgs.docs.reverse().map(d=>({id:d.id,...d.data()}))});
+ }
+ if(clubChat&&method==='POST'){
+  const member=await db.collection('clubMembers').doc(clubChat[1]+'_'+uid).get();if(!member.exists)return json(res,403,{error:'Você não faz parte deste clube.'});
+  const message=clean(body.message,240);if(!message)return json(res,400,{error:'Mensagem vazia.'});
+  const p=await profile(uid),ref=db.collection('clubs').doc(clubChat[1]).collection('messages').doc();
+  await ref.set({uid,displayName:clean(p.displayName,18),message,createdAt:now()});return json(res,201,{id:ref.id,message});
+ }
+ if(path==='/api/tournaments'&&method==='GET'){
+  const snap=await db.collection('tournaments').where('status','in',['open','running']).orderBy('createdAt','desc').limit(20).get();
+  return json(res,200,{tournaments:snap.docs.map(d=>({id:d.id,...d.data()}))});
+ }
+ if(path==='/api/tournaments'&&method==='POST'){
+  const name=clean(body.name,36),mode=body.mode==='9ball'?'9ball':'8ball';if(name.length<3)return json(res,400,{error:'Dê um nome ao torneio.'});
+  const ref=db.collection('tournaments').doc();await ref.set({name,mode,owner:uid,status:'open',maxPlayers:Math.min(16,Math.max(4,Number(body.maxPlayers)||8)),players:[uid],createdAt:now()});
+  return json(res,201,{id:ref.id,name,mode,status:'open'});
+ }
+ const joinTournament=path.match(/^\/api\/tournaments\/([A-Za-z0-9]+)\/join$/);
+ if(joinTournament&&method==='POST'){
+  const ref=db.collection('tournaments').doc(joinTournament[1]);
+  await db.runTransaction(async tx=>{const s=await tx.get(ref);if(!s.exists||s.data().status!=='open')throw Object.assign(new Error('Inscrições encerradas.'),{status:409});const p=s.data().players||[];if(p.includes(uid))return;if(p.length>=s.data().maxPlayers)throw Object.assign(new Error('Torneio lotado.'),{status:409});tx.update(ref,{players:admin.firestore.FieldValue.arrayUnion(uid)});});
+  return json(res,200,{ok:true});
+ }
+ if(path==='/api/leaderboard'&&method==='GET'){
+  const snap=await db.collection('users').orderBy('xp','desc').limit(50).get();
+  return json(res,200,{players:snap.docs.map(d=>{const p=d.data();return {playerTag:p.playerTag,displayName:p.displayName||'Jogador',avatar:p.avatar||'🎱',xp:p.xp||0,wins:p.wins||0};})});
+ }
+ if(path==='/api/season'&&method==='GET'){
+  const ref=db.collection('seasons').doc('current'),s=await ref.get();if(!s.exists)return json(res,200,{name:'Temporada Arena',status:'preparing',endsAt:null});
+  return json(res,200,s.data());
+ }
+ if(path==='/api/progression'&&method==='POST'){
+  const xp=Math.max(0,Math.min(150,Math.floor(Number(body.xp)||0))),result=body.result==='win'?'win':body.result==='loss'?'loss':'draw';
+  await db.runTransaction(async tx=>{const ref=db.collection('users').doc(uid),s=await tx.get(ref),p=s.data()||{};tx.set(ref,{uid,playerTag:uid.slice(0,8).toUpperCase(),xp:(p.xp||0)+xp,seasonXp:(p.seasonXp||0)+xp,wins:(p.wins||0)+(result==='win'?1:0),losses:(p.losses||0)+(result==='loss'?1:0),updatedAt:now()},{merge:true});});
+  return json(res,200,{ok:true});
+ }
+ return json(res,404,{error:'Rota não encontrada'});
+}
 function send(ws,obj){if(ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify(obj));}
-function leave(ws){const qi=matchmaking.indexOf(ws);if(qi>=0)matchmaking.splice(qi,1);if(!ws.room)return;const r=rooms.get(ws.room);if(r){r.players.delete(ws);for(const p of r.players)send(p,{type:'peer',connected:false});if(!r.players.size)rooms.delete(ws.room);}ws.room=null;}
-wss.on('connection',ws=>{
-  ws.on('message',raw=>{
-    let m;try{m=JSON.parse(raw.toString())}catch{return}
-    if(m.type==='quick_match'){
-      leave(ws);
-      let opponent;
-      while(matchmaking.length&&!opponent){const candidate=matchmaking.shift();if(candidate!==ws&&candidate.readyState===WebSocket.OPEN&&!candidate.room)opponent=candidate;}
-      if(!opponent){matchmaking.push(ws);send(ws,{type:'queue',status:'waiting'});return;}
-      let c;do{c=code()}while(rooms.has(c));
-      const r={players:new Set([opponent,ws]),host:opponent};rooms.set(c,r);
-      opponent.room=c;opponent.seat=0;ws.room=c;ws.seat=1;
-      send(opponent,{type:'room',code:c,seat:0,match:'quick'});send(ws,{type:'room',code:c,seat:1,match:'quick'});
-      send(opponent,{type:'peer',connected:true});send(ws,{type:'peer',connected:true});
-    } else if(m.type==='create'){
-      leave(ws);let c;do{c=code()}while(rooms.has(c));
-      const r={players:new Set([ws]),host:ws};rooms.set(c,r);ws.room=c;ws.seat=0;send(ws,{type:'room',code:c,seat:0});
-    } else if(m.type==='join'){
-      const c=String(m.code||'').toUpperCase(),r=rooms.get(c);
-      if(!r){send(ws,{type:'error',message:'Sala não encontrada'});return}
-      if(r.players.size>=2){send(ws,{type:'error',message:'Sala cheia'});return}
-      leave(ws);r.players.add(ws);ws.room=c;ws.seat=1;
-      send(ws,{type:'room',code:c,seat:1});for(const p of r.players)send(p,{type:'peer',connected:true});
-    } else if(m.type==='state'){
-      const r=rooms.get(ws.room);if(!r||r.host!==ws)return;
-      for(const p of r.players)if(p!==ws)send(p,{type:'state',payload:m.payload});
-    } else if(m.type==='shot'){
-      const r=rooms.get(ws.room);if(!r||r.host!==ws&&ws.seat!==1)return;
-      if(r.host!==ws)send(r.host,{type:'shot',x:Number(m.x),y:Number(m.y),power:Number(m.power),spinX:Number(m.spinX)||0,spinY:Number(m.spinY)||0});
-    }
-  });
-  ws.on('close',()=>leave(ws));ws.on('error',()=>leave(ws));
+function removeFromQueue(ws){const i=queue.indexOf(ws);if(i>=0)queue.splice(i,1);}
+function leave(ws){removeFromQueue(ws);if(!ws.room)return;const r=rooms.get(ws.room);if(r){r.players.delete(ws);for(const p of r.players)send(p,{type:'peer',connected:false});if(!r.players.size)rooms.delete(ws.room);}ws.room=null;}
+function roomCode(){return crypto.randomBytes(3).toString('hex').toUpperCase();}
+function createRoom(a,b,kind){let code;do{code=roomCode()}while(rooms.has(code));const room={code,players:new Set([a,...(b?[b]:[])]),host:a,turn:0,createdAt:Date.now(),lastState:null,mode:'8ball'};rooms.set(code,room);a.room=code;a.seat=0;if(b){b.room=code;b.seat=1;}for(const p of room.players)send(p,{type:'room',code,seat:p.seat,match:kind,players:[...room.players].map(x=>({uid:x.uid,seat:x.seat}))});if(b)for(const p of room.players)send(p,{type:'peer',connected:true});}
+async function verifySocket(req){const u=new URL(req.url,'http://localhost'),token=u.searchParams.get('token');if(!token)throw new Error('auth_required');return auth.verifyIdToken(token,true);}
+const server=http.createServer(async(req,res)=>{
+ const url=new URL(req.url,'http://localhost');
+ try{if(req.method==='OPTIONS'){res.writeHead(204,{'access-control-allow-origin':'*','access-control-allow-headers':'authorization,content-type','access-control-allow-methods':'GET,POST,PATCH,OPTIONS'});return res.end();}
+ await handleApi(req,res,url);
+ }catch(e){if(!res.headersSent)json(res,e.status||500,{error:e.status?e.message:'Erro interno do servidor.'});if(!e.status)console.error(e);}
 });
-const port=process.env.PORT||8080;
-server.listen(port,'0.0.0.0',()=>console.log('Sinuca online server listening on '+port));
+const wss=new WebSocketServer({noServer:true,maxPayload:MAX_WS});
+server.on('upgrade',async(req,socket,head)=>{try{const decoded=await verifySocket(req);wss.handleUpgrade(req,socket,head,ws=>{ws.uid=decoded.uid;ws.isAlive=true;wss.emit('connection',ws);});}catch{socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n');socket.destroy();}});
+wss.on('connection',ws=>{
+ ws.on('pong',()=>ws.isAlive=true);
+ ws.on('message',async raw=>{
+  let m;try{m=JSON.parse(raw.toString())}catch{return send(ws,{type:'error',message:'Mensagem inválida.'});}
+  if(!limited(ws.uid,'ws:'+String(m.type||''),90))return send(ws,{type:'error',message:'Limite de mensagens excedido.'});
+  if(m.type==='quick_match'){
+   leave(ws);let other;while(queue.length&&!other){const c=queue.shift();if(c!==ws&&c.readyState===WebSocket.OPEN&&!c.room)other=c;}
+   if(!other){queue.push(ws);return send(ws,{type:'queue',status:'waiting'});}createRoom(other,ws,'quick');return;
+  }
+  if(m.type==='create'){leave(ws);createRoom(ws,null,'private');return;}
+  if(m.type==='join'){
+   const c=clean(m.code,6).toUpperCase(),r=rooms.get(c);if(!r)return send(ws,{type:'error',message:'Sala não encontrada.'});if(r.players.size>=2)return send(ws,{type:'error',message:'Sala cheia.'});leave(ws);r.players.add(ws);ws.room=c;ws.seat=1;for(const p of r.players){send(p,{type:'peer',connected:true});send(p,{type:'room',code:c,seat:p.seat});}return;
+  }
+  const r=rooms.get(ws.room);if(!r)return send(ws,{type:'error',message:'Entre em uma sala primeiro.'});
+  if(m.type==='start'){if(r.players.size!==2)return send(ws,{type:'error',message:'Aguardando o segundo jogador.'});r.turn=0;r.mode=m.mode==='9ball'?'9ball':'8ball';for(const p of r.players)send(p,{type:'start',mode:r.mode,host:p===r.host});return;}
+  if(m.type==='shot'){
+   if(r.players.size!==2||ws.seat!==r.turn)return send(ws,{type:'error',message:'Não é sua vez.'});
+   const x=Number(m.x),y=Number(m.y),power=Number(m.power);if(!Number.isFinite(x)||!Number.isFinite(y)||!Number.isFinite(power)||Math.abs(x)>1280||Math.abs(y)>720||power<0||power>1)return send(ws,{type:'error',message:'Tacada inválida.'});
+   r.turn=1-r.turn;for(const p of r.players)send(p,{type:'shot',seat:ws.seat,x,y,power,spinX:Math.max(-1,Math.min(1,Number(m.spinX)||0)),spinY:Math.max(-1,Math.min(1,Number(m.spinY)||0)),turn:r.turn});return;
+  }
+  if(m.type==='state'){
+   if(ws!==r.host||!Array.isArray(m.payload)||m.payload.length>16)return;
+   const payload=m.payload.map(b=>({x:Math.max(-150,Math.min(1430,Number(b.x)||0)),y:Math.max(-150,Math.min(870,Number(b.y)||0)),vx:Math.max(-2000,Math.min(2000,Number(b.vx)||0)),vy:Math.max(-2000,Math.min(2000,Number(b.vy)||0)),angle:Number(b.angle)||0,n:Math.max(0,Math.min(15,Math.floor(Number(b.n)||0))),color:/^#[0-9a-f]{6}$/i.test(b.color)?b.color:'#ffffff'}));
+   r.lastState=payload;for(const p of r.players)if(p!==ws)send(p,{type:'state',payload,turn:r.turn});
+  }
+  if(m.type==='leave'){leave(ws);send(ws,{type:'left'});}
+  if(m.type==='result'&&ws===r.host){const winner=Number(m.winner);if(winner===0||winner===1){for(const p of r.players)send(p,{type:'result',winner});rooms.delete(r.code);for(const p of r.players)p.room=null;}}
+ });
+ ws.on('close',()=>leave(ws));ws.on('error',()=>leave(ws));
+});
+const heartbeat=setInterval(()=>{for(const ws of wss.clients){if(!ws.isAlive){ws.terminate();continue;}ws.isAlive=false;ws.ping();}},30000);
+server.listen(PORT,'0.0.0.0',()=>console.log('Sinuca online listening on '+PORT));
+process.on('SIGTERM',()=>{clearInterval(heartbeat);for(const ws of wss.clients)ws.close(1001,'Servidor reiniciando');server.close(()=>process.exit(0));});
