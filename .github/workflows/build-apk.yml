@@ -69,6 +69,13 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.sinucabr.game.v2' versionCode='28' versionName='2.2'"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK"
           sha256sum "$APK"
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Sinuca-BR-2.2-debug
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
       - name: Android emulator launch smoke test
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -94,10 +101,3 @@ jobs:
               echo "Erro JavaScript ou Android detectado durante a inicialização."
               exit 1
             fi
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: Sinuca-BR-2.2-debug
-          path: app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-          retention-days: 14
