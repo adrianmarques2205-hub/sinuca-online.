@@ -56,3 +56,14 @@ test('simulates a complete shot deterministically and rejects invalid aim', () =
   assert.equal(a.settled, true);
   assert.throws(() => simulateShot(initial, { ...shot, x: 399 }), /Direção/);
 });
+
+test('captures bounded deterministic playback frames when requested', () => {
+  const initial = [cue(), objectBall(1)];
+  const shot = { x: 100, y: 350, power: 0.2, spinX: 0, spinY: 0 };
+  const a = simulateShot(initial, shot, { captureFrames: true });
+  const b = simulateShot(initial, shot, { captureFrames: true });
+  assert.ok(Array.isArray(a.frames));
+  assert.ok(a.frames.length > 0 && a.frames.length <= 360);
+  assert.deepEqual(a.frames, b.frames);
+  assert.deepEqual(a.frames[a.frames.length - 1], a.balls);
+});
