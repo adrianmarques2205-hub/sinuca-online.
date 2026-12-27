@@ -37,7 +37,7 @@ function validateBallState(balls) {
 function stepPhysics(input, dt = FIXED_DT, options = {}) {
   if (!validateBallState(input)) throw new TypeError('Estado de bolas inválido.');
   if (!finite(dt) || dt <= 0 || dt > 0.05) throw new RangeError('Passo de simulação inválido.');
-  const balls = input.map(b => ({ ...b }));
+  const balls = input.map(b => ({ ...b, sideSpin: Number(b.sideSpin) || 0, followSpin: Number(b.followSpin) || 0 }));
   const events = [];
   let ballInHand = !!options.ballInHand;
   let firstHit = null;
