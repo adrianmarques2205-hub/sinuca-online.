@@ -17,6 +17,11 @@ const db=admin.firestore(),auth=admin.auth();
 const PORT=Number(process.env.PORT)||8080;
 const MAX_BODY=24*1024,MAX_WS=32*1024;
 const rooms=new Map(),queue=[];
+const catalog={
+ cues:[['Taco Clássico',0],['Taco de Carvalho',500],['Taco Rubi',1200],['Taco Lendário',2500],['Taco Dragão',4000],['Taco Neon',6000],['Taco Carbono',8500],['Taco Fênix',12000],['Taco Safira',18000],['Taco Imperial',25000],['Taco Prisma',32000],['Taco Eclipse',38000],['Taco Tempestade',46000],['Taco Cósmico',55000]].map(([name,price])=>({id:name.toLowerCase().replace(/[^a-z0-9]+/g,'_'),name,price})),
+ cloths:[['Verde Clássico',0],['Azul Torneio',900],['Vermelho Rubi',1400],['Verde Floresta',1800],['Azul Royal',2400],['Roxo Noturno',3200],['Bordô Premium',4200],['Carvão',5000],['Gelo Ártico',6200],['Jade Imperial',7400],['Magma',8600],['Nebulosa',9800]].map(([name,price])=>({id:name.toLowerCase().replace(/[^a-z0-9]+/g,'_'),name,price})),
+ tables:[['Brasil',0],['EUA',2150],['Japão',2800],['México',3450],['França',4100],['Reino Unido',4750],['Diamante',5400],['Vulcânica',6050],['Glacial',6700],['Cósmica',7350]].map(([name,price])=>({id:name.toLowerCase().replace(/[^a-z0-9]+/g,'_'),name,price}))
+};
 const rate=new Map();
 const now=()=>admin.firestore.FieldValue.serverTimestamp();
 const clean=(v,n=40)=>String(v??'').trim().replace(/[<>]/g,'').slice(0,n);
@@ -24,8 +29,8 @@ const json=(res,status,data)=>{res.writeHead(status,{'content-type':'application
 function limited(uid,key,limit=30,windowMs=60000){const k=uid+':'+key,t=Date.now(),a=(rate.get(k)||[]).filter(x=>t-x<windowMs);if(a.length>=limit){rate.set(k,a);return false;}a.push(t);rate.set(k,a);return true;}
 async function readBody(req){let data='';for await(const chunk of req){data+=chunk;if(data.length>MAX_BODY)throw Object.assign(new Error('Corpo muito grande'),{status:413});}try{return data?JSON.parse(data):{};}catch{throw Object.assign(new Error('JSON inválido'),{status:400});}}
 async function userFor(req){const h=req.headers.authorization||'',m=h.match(/^Bearer (.+)$/i);if(!m)throw Object.assign(new Error('Faça login para continuar.'),{status:401});try{return await auth.verifyIdToken(m[1],true);}catch{throw Object.assign(new Error('Sessão inválida ou expirada. Entre novamente.'),{status:401});}}
-async function profile(uid){const ref=db.collection('users').doc(uid),snap=await ref.get();if(!snap.exists){const p={uid,playerTag:uid.slice(0,8).toUpperCase(),displayName:'Jogador',xp:0,wins:0,losses:0,createdAt:now(),updatedAt:now()};await ref.set(p,{merge:true});return p;}return snap.data();}
-function safeProfile(d){return {uid:d.uid,playerTag:d.playerTag,displayName:d.displayName||'Jogador',avatar:d.avatar||'🎱',xp:d.xp||0,wins:d.wins||0,losses:d.losses||0,seasonXp:d.seasonXp||0};}
+async function profile(uid){const ref=db.collection('users').doc(uid),snap=await ref.get();if(!snap.exists){const p={uid,playerTag:uid.slice(0,8).toUpperCase(),displayName:'Jogador',xp:0,wins:0,losses:0,coins:2500,createdAt:now(),updatedAt:now()};await ref.set(p,{merge:true});await ref.collection('inventory').doc('cues_taco_classico').set({type:'cues',itemId:'taco_classico',name:'Taco Clássico',ownedAt:now()});await ref.collection('inventory').doc('cloths_verde_classico').set({type:'cloths',itemId:'verde_classico',name:'Verde Clássico',ownedAt:now()});await ref.collection('inventory').doc('tables_brasil').set({type:'tables',itemId:'brasil',name:'Brasil',ownedAt:now()});return p;}const p=snap.data();if(typeof p.coins!=='number'){await ref.set({coins:2500},{merge:true});p.coins=2500;}return p;}
+function safeProfile(d){return {uid:d.uid,playerTag:d.playerTag,displayName:d.displayName||'Jogador',avatar:d.avatar||'🎱',xp:d.xp||0,wins:d.wins||0,losses:d.losses||0,seasonXp:d.seasonXp||0,coins:d.coins||0,equippedCue:d.equippedCue||'Taco Clássico',equippedCloth:d.equippedCloth||'Verde Clássico',equippedTable:d.equippedTable||'Brasil'};}
 async function handleApi(req,res,url){
  const path=url.pathname,method=req.method;
  if(path==='/health'&&method==='GET')return json(res,200,{ok:true,service:'sinuca2d-online',auth:'firebase',realtime:true});
@@ -33,6 +38,29 @@ async function handleApi(req,res,url){
  const u=await userFor(req),uid=u.uid;
  if(!limited(uid,path,60))return json(res,429,{error:'Muitas solicitações. Aguarde um pouco.'});
  const body=['POST','PATCH','PUT'].includes(method)?await readBody(req):{};
+ if(path==='/api/store'&&method==='GET'){
+  const p=await profile(uid),snap=await db.collection('users').doc(uid).collection('inventory').get();
+  return json(res,200,{coins:p.coins||0,catalog,owned:snap.docs.map(d=>d.data()),equipped:{cue:p.equippedCue||'Taco Clássico',cloth:p.equippedCloth||'Verde Clássico',table:p.equippedTable||'Brasil'}});
+ }
+ if(path==='/api/store/purchase'&&method==='POST'){
+  const type=['cues','cloths','tables'].includes(body.type)?body.type:null,item=catalog[type||'cues'].find(x=>x.id===clean(body.itemId,48));if(!type||!item)return json(res,400,{error:'Item inválido.'});
+  const userRef=db.collection('users').doc(uid),itemRef=userRef.collection('inventory').doc(type+'_'+item.id);
+  let balance=0;await db.runTransaction(async tx=>{const [u,i]=await Promise.all([tx.get(userRef),tx.get(itemRef)]);if(i.exists)throw Object.assign(new Error('Você já possui este item.'),{status:409});const coins=(u.data()?.coins)||0;if(coins<item.price)throw Object.assign(new Error('Moedas insuficientes.'),{status:400});balance=coins-item.price;tx.set(itemRef,{type,itemId:item.id,name:item.name,ownedAt:now()});tx.set(userRef,{coins:balance,updatedAt:now()},{merge:true});});
+  return json(res,200,{ok:true,coins:balance,item});
+ }
+ if(path==='/api/store/equip'&&method==='POST'){
+  const type=['cues','cloths','tables'].includes(body.type)?body.type:null,item=catalog[type||'cues'].find(x=>x.id===clean(body.itemId,48));if(!type||!item)return json(res,400,{error:'Item inválido.'});
+  const userRef=db.collection('users').doc(uid),owned=await userRef.collection('inventory').doc(type+'_'+item.id).get();if(!owned.exists)return json(res,403,{error:'Você ainda não possui este item.'});
+  const field=type==='cues'?'equippedCue':type==='cloths'?'equippedCloth':'equippedTable';await userRef.set({[field]:item.name,updatedAt:now()},{merge:true});return json(res,200,{ok:true,equipped:item.name});
+ }
+ if(path==='/api/rewards/daily'&&method==='GET'){
+  const day=new Date().toISOString().slice(0,10),claim=await db.collection('dailyClaims').doc(uid+'_'+day).get(),p=await profile(uid);return json(res,200,{claimed:claim.exists,coins:p.coins||0,reward:750,day});
+ }
+ if(path==='/api/rewards/daily'&&method==='POST'){
+  const day=new Date().toISOString().slice(0,10),claimRef=db.collection('dailyClaims').doc(uid+'_'+day),userRef=db.collection('users').doc(uid);let balance=0;
+  await db.runTransaction(async tx=>{const [c,u]=await Promise.all([tx.get(claimRef),tx.get(userRef)]);if(c.exists)throw Object.assign(new Error('Recompensa diária já resgatada.'),{status:409});balance=(u.data()?.coins||0)+750;tx.set(claimRef,{uid,day,reward:750,claimedAt:now()});tx.set(userRef,{coins:balance,updatedAt:now()},{merge:true});});
+  return json(res,200,{ok:true,coins:balance,reward:750});
+ }
  if(path==='/api/me'&&method==='GET'){const p=await profile(uid);return json(res,200,safeProfile(p));}
  if(path==='/api/me'&&method==='PATCH'){
   const displayName=clean(body.displayName,18),avatar=clean(body.avatar,12);
@@ -112,7 +140,7 @@ async function handleApi(req,res,url){
   return json(res,200,{players:snap.docs.map(d=>{const p=d.data();return {playerTag:p.playerTag,displayName:p.displayName||'Jogador',avatar:p.avatar||'🎱',xp:p.xp||0,wins:p.wins||0};})});
  }
  if(path==='/api/season'&&method==='GET'){
-  const ref=db.collection('seasons').doc('current'),s=await ref.get();if(!s.exists)return json(res,200,{name:'Temporada Arena',status:'preparing',endsAt:null});
+  const ref=db.collection('seasons').doc('current'),s=await ref.get();if(!s.exists){const start=Date.now(),season={name:'Temporada Arena',status:'active',startsAt:admin.firestore.Timestamp.fromMillis(start),endsAt:admin.firestore.Timestamp.fromMillis(start+28*86400000),durationDays:28};await ref.set(season);return json(res,200,season);}
   return json(res,200,s.data());
  }
  const startTournament=path.match(/^\/api\/tournaments\/([A-Za-z0-9]+)\/start$/);
