@@ -31,12 +31,12 @@
 7. Comparar SHA-256 do certificado do APK novo e do APK instalado antes de orientar atualização.
 
 ## Infraestrutura online — implementação de MVP
-- Servidor Node.js 24 em `online-server/server.js`, com Firebase Admin, verificação de ID tokens, REST autenticada e WebSocket autenticado.
+- Servidor Node.js 24 em `online-server/server.js`, com Firebase Admin v14 via imports modulares, verificação de ID tokens, REST autenticada e WebSocket autenticado.
 - Salas privadas e fila rápida, limite de dois jogadores, controle de turnos, sincronização do estado da mesa e reposicionamento da bola branca.
 - Perfil remoto com tag pública; amigos e pedidos; clubes com mensagens persistidas; torneios eliminatórios com confirmação dupla de resultados; ranking XP; temporada; inventário e moedas remotos; compras cosméticas e melhorias de tacos; recompensa diária.
 - A ponte Android agora entrega Firebase ID Token ao JavaScript sem inserir chave administrativa no aplicativo.
 - `firestore.rules`, `firebase.json` e `.firebaserc` preparados. O cliente não pode alterar diretamente XP, moedas, inventário ou dados sociais/competitivos.
-- CI do servidor verifica sintaxe de `server.js` e do script do WebView. A execução de referência no commit `13023090acff4cf01436404ca1a2457491c9558e` concluiu com sucesso.
+- CI do servidor verifica sintaxe de `server.js`, imports modulares do Firebase Admin e JavaScript do WebView. A auditoria npm após atualizar Firebase Admin v14 reportou 0 vulnerabilidades; scripts de instalação permitidos ficam fixados por versão.
 
 ## Bloqueios externos e limites de produção
 - O serviço Render `sinuca2d-online` existe, mas está configurado para a branch `main`; a branch de desenvolvimento é `work/sinuca-br-2.0-polish`.
