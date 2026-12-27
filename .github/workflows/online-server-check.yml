@@ -5,6 +5,7 @@ on:
       - work/sinuca-br-2.0-polish
     paths:
       - 'online-server/**'
+      - 'app/src/main/assets/index.html'
       - '.github/workflows/online-server-check.yml'
   pull_request:
     paths:
