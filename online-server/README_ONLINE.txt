@@ -5,7 +5,7 @@ Servidor Node.js 24 + WebSocket + Firebase Admin/Firestore. O código do servido
 ## Configuração do serviço Render já existente
 O serviço Render `sinuca2d-online` já existe e usa a pasta `online-server`. Depois que o PR de desenvolvimento for integrado à branch de lançamento:
 1. No Render, abra o serviço `sinuca2d-online` e altere a branch de deploy para `release/sinuca-br-2.0` (ou a branch que receber a integração).
-2. Confirme Root Directory `online-server`, Build Command `npm install`, Start Command `npm start` e Health Check Path `/health`.
+2. Confirme Root Directory `online-server`, Build Command `npm install --strict-allow-scripts`, Start Command `npm start` e Health Check Path `/health`.
 3. No Firebase Console, abra o projeto `sinuca-br-82f3d` → Configurações do projeto → Contas de serviço → Gerar nova chave privada.
 4. No Render → Environment, crie o segredo `FIREBASE_SERVICE_ACCOUNT_JSON` e cole o JSON completo da chave privada. Não envie esse arquivo por chat nem o coloque no GitHub ou no APK.
 5. Faça deploy e confirme `/health` retornando `ok:true`.
