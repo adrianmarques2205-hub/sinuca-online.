@@ -167,7 +167,7 @@ async function handleApi(req,res,url){
 }
 function send(ws,obj){if(ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify(obj));}
 function removeFromQueue(ws){const i=queue.indexOf(ws);if(i>=0)queue.splice(i,1);}
-function leave(ws){removeFromQueue(ws);if(!ws.room)return;const r=rooms.get(ws.room);if(r){r.players.delete(ws);for(const p of r.players)send(p,{type:'peer',connected:false});if(!r.players.size)rooms.delete(ws.room);}ws.room=null;}
+function leave(ws){removeFromQueue(ws);if(!ws.room)return;const r=rooms.get(ws.room);if(r){r.players.delete(ws);if(r.host===ws){for(const p of r.players){send(p,{type:'room_closed',message:'O anfitrião saiu. A sala foi encerrada.'});p.room=null;}r.players.clear();rooms.delete(r.code);}else{for(const p of r.players)send(p,{type:'peer',connected:false});if(!r.players.size)rooms.delete(r.code);}}ws.room=null;}
 function roomCode(){return crypto.randomBytes(3).toString('hex').toUpperCase();}
 function createRoom(a,b,kind){let code;do{code=roomCode()}while(rooms.has(code));const room={code,players:new Set([a,...(b?[b]:[])]),host:a,turn:0,createdAt:Date.now(),lastState:null,mode:'8ball'};rooms.set(code,room);a.room=code;a.seat=0;if(b){b.room=code;b.seat=1;}for(const p of room.players)send(p,{type:'room',code,seat:p.seat,match:kind,players:[...room.players].map(x=>({uid:x.uid,seat:x.seat}))});if(b)for(const p of room.players)send(p,{type:'peer',connected:true});}
 async function verifySocket(req){const u=new URL(req.url,'http://localhost'),token=u.searchParams.get('token');if(!token)throw new Error('auth_required');return auth.verifyIdToken(token,true);}
