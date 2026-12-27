@@ -83,6 +83,17 @@ public class MainActivity extends Activity {
     } catch (Exception ignored) { }
   }
 
+  private void sendTokenResult(boolean ok, String token, String message) {
+    try {
+      JSONObject result = new JSONObject();
+      result.put("ok", ok);
+      result.put("token", token == null ? "" : token);
+      result.put("message", message == null ? "" : message);
+      final String script = "window.onFirebaseTokenResult && window.onFirebaseTokenResult(" + result.toString() + ");";
+      runOnUiThread(() -> { if (webView != null) webView.evaluateJavascript(script, null); });
+    } catch (Exception ignored) { }
+  }
+
   private void saveUserProfile(FirebaseUser user, String displayName, boolean isNew) {
     if (user == null) { sendResult(false, "Não foi possível identificar a conta.", null); return; }
     Map<String, Object> profile = new HashMap<>();
@@ -141,6 +152,14 @@ public class MainActivity extends Activity {
       auth.sendPasswordResetEmail(e)
         .addOnSuccessListener(unused -> sendResult(true, "Enviamos um link de recuperação para seu e-mail.", null))
         .addOnFailureListener(error -> sendResult(false, friendlyError(error), null));
+    }
+
+    @JavascriptInterface public void getIdToken() {
+      FirebaseUser user = auth.getCurrentUser();
+      if (user == null) { sendTokenResult(false, "", "Faça login para jogar online."); return; }
+      user.getIdToken(false)
+        .addOnSuccessListener(result -> sendTokenResult(true, result.getToken(), ""))
+        .addOnFailureListener(error -> sendTokenResult(false, "", friendlyError(error)));
     }
 
     @JavascriptInterface public void logout() {
