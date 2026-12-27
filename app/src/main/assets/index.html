@@ -27,7 +27,7 @@ html,body{height:100%;min-height:100%;overflow-x:hidden;overflow-y:auto}
 #app{display:none}
 #gameCover{display:flex;overflow:hidden}
 #gameCover .coverArt{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-#mainMenu{display:none;position:fixed;inset:0;z-index:30;overflow:auto;padding:18px max(16px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:radial-gradient(ellipse at 50% 10%,#245044,#091b25 58%,#030910);flex-direction:column;align-items:center;gap:14px}
+#mainMenu{display:none;position:fixed;inset:0;background-color:#091b25;z-index:30;overflow:auto;padding:18px max(16px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:radial-gradient(ellipse at 50% 10%,#245044,#091b25 58%,#030910);flex-direction:column;align-items:center;gap:14px}
 #mainMenu .menuHead{width:min(100%,650px);display:flex;align-items:center;justify-content:space-between;color:#f7d99c;font-weight:900;letter-spacing:2px}
 #mainMenu .menuHero{width:min(100%,650px);border:1px solid #d6aa60;border-radius:18px;overflow:hidden;position:relative;min-height:140px;background:linear-gradient(120deg,#174c38,#081a20)}
 #mainMenu .menuHero svg{width:100%;height:100%;position:absolute;inset:0;opacity:.58}
@@ -37,7 +37,7 @@ html,body{height:100%;min-height:100%;overflow-x:hidden;overflow-y:auto}
 #mainMenu .menuTile{min-height:82px;border-radius:15px;background:linear-gradient(145deg,#234b42,#10252b);border:1px solid #b88d50;color:#fff;text-align:left;padding:13px;box-shadow:0 5px 15px #0008}
 #mainMenu .menuTile b{display:block;color:#f5d28a;font-size:15px;margin-bottom:6px}
 #mainMenu .playMain{width:min(100%,650px);font-size:18px;padding:15px;border-radius:28px}
-#panel{display:none;position:fixed;inset:0;z-index:40;transform:none;top:0;left:0;width:100%;height:100dvh;max-height:100dvh;border:0;border-radius:0;padding: max(18px,env(safe-area-inset-top)) 16px max(20px,env(safe-area-inset-bottom));background:radial-gradient(ellipse at 50% 0%,#245044,#091b25 62%,#030910);overflow:auto}
+#panel{display:none;position:fixed;inset:0;z-index:40;transform:none;top:0;left:0;width:100%;height:100vh;height:100dvh;max-height:100vh;max-height:100dvh;background-color:#091b25;border:0;border-radius:0;padding: max(18px,env(safe-area-inset-top)) 16px max(20px,env(safe-area-inset-bottom));background:radial-gradient(ellipse at 50% 0%,#245044,#091b25 62%,#030910);overflow:auto}
 #panel .close{position:sticky;top:0;float:right;z-index:2}
 #panelContent{clear:both;width:min(100%,680px);margin:28px auto}
 #panelContent h2{font-size:clamp(23px,6vw,32px);border-bottom:1px solid #b88d50;padding-bottom:12px}
@@ -128,7 +128,7 @@ if(which==='profile')html='<h2>👤 PERFIL</h2><p>Nome do jogador:</p><input id=
 if(which==='friends')html='<h2>👥 JOGAR COM AMIGOS</h2><p>O modo online precisa do servidor conectado. Crie uma sala local de demonstração ou compartilhe o código com um amigo quando o servidor estiver integrado.</p><button onclick="newGame();closePanel()">CRIAR MESA</button><p>Salas online: integração pendente.</p>';
 if(which==='practice')html='<h2>🎯 TREINO OFFLINE</h2><p>Treine mira, força e controle da bola sem adversário.</p><button onclick="newGame();closePanel()">COMEÇAR TREINO</button>';
 panelContent.innerHTML=html;panel.style.display='block'}
-function closePanel(){panel.style.display='none';document.getElementById('mainMenu').style.display='flex'}function newGame(){reset();closePanel()}function chooseCue(name){let q=cueList.find(x=>x.name===name);if(ownedCues.includes(name)){selectedCue=name;showPanel('cues');return}if(q&&coins>=q.price){coins-=q.price;ownedCues.push(name);selectedCue=name;showPanel('shop')}else alert('Moedas insuficientes!')}
+function closePanel(){panel.style.display='none';document.getElementById('mainMenu').style.display='flex'}function newGame(){reset();panel.style.display='none';document.getElementById('mainMenu').style.display='none';document.getElementById('gameCover').style.display='none';document.getElementById('app').style.display='flex'}function chooseCue(name){let q=cueList.find(x=>x.name===name);if(ownedCues.includes(name)){selectedCue=name;showPanel('cues');return}if(q&&coins>=q.price){coins-=q.price;ownedCues.push(name);selectedCue=name;showPanel('shop')}else alert('Moedas insuficientes!')}
 function saveName(){let v=document.getElementById('nameInput').value.trim();if(v){playerName=v;document.querySelector('.score').textContent=playerName+' · '+shots+' TACADAS';closePanel()}}
 document.querySelectorAll('#mainMenu [data-page]').forEach(b=>b.addEventListener('click',()=>{showPanel(b.dataset.page);document.getElementById('mainMenu').style.display='none'}));document.getElementById('closePanel').onclick=closePanel;window.showPanel=showPanel;window.closePanel=closePanel;window.newGame=newGame;window.chooseCue=chooseCue;window.saveName=saveName;
 reset();let last=performance.now(),acc=0;function frame(now){acc+=Math.min(.05,(now-last)/1000);last=now;while(acc>=1/120){physics(1/120);acc-=1/120}draw();requestAnimationFrame(frame)}requestAnimationFrame(frame)})();
