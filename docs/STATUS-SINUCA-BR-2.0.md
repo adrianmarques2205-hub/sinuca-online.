@@ -53,3 +53,10 @@
 ## Política de compilação
 - O workflow de APK foi alterado para `workflow_dispatch` somente, evitando builds automáticos durante novas alterações.
 - Não gerar APK até autorização explícita e conclusão da integração/testes online.
+
+
+## Física autoritativa — etapa inicial em desenvolvimento
+- Criado `online-server/physics.js`, um núcleo determinístico de simulação 2D no servidor, com passo fixo de 1/120 s e parâmetros inicialmente alinhados à física atual do canvas Android (mesa 1280×720, raio das bolas, seis caçapas, atrito do pano, restituição das borrachas e colisões entre bolas).
+- O módulo já calcula desaceleração, efeito lateral/longitudinal, colisões, rebotes, encaçapamentos, primeira bola tocada e bola branca na mão; também oferece simulação completa de uma tacada com limite de passos e validação do estado de entrada.
+- Criada suíte automatizada `online-server/tests/physics.test.js` para validar estado, atrito, colisão, borracha, caçapa, falta da branca e determinismo. O comando `npm run check` agora inclui esses testes.
+- **Limite desta etapa:** o núcleo ainda não foi conectado ao protocolo WebSocket nem substituiu a simulação do anfitrião. Partidas online continuam usando a física do cliente; não anunciar física autoritativa ativa até concluir integração, replicação de estado, validação das regras e testes de duas contas/dispositivos.
