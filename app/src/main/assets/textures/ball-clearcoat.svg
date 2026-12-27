@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+<defs><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".72" numOctaves="3" seed="31"/><feColorMatrix values=".33 0 0 0 .42 .33 0 0 0 .42 .33 0 0 0 .42 0 0 0 .20 0"/></filter><radialGradient id="v"><stop stop-color="#fff" stop-opacity=".12"/><stop offset="1" stop-color="#000" stop-opacity=".16"/></radialGradient></defs>
+<rect width="256" height="256" filter="url(#n)" opacity=".55"/><rect width="256" height="256" fill="url(#v)"/>
+<g fill="none" stroke="#fff" stroke-opacity=".10" stroke-width=".7"><path d="M-20 40Q70 20 140 44T280 34M-20 130Q70 110 140 134T280 124M-20 220Q70 200 140 224T280 214"/></g>
+</svg>
