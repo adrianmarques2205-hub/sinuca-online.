@@ -1,9 +1,10 @@
-name: Build Sinuca BR 2.3 APK
-# Consolidated release: lobby, wallet, profile and responsive arena UI
+name: Build Sinuca BR 2.4 APK
+# Sinuca BR 2.4: textures, 3D ball roll, aligned aiming and mobile HUD
 on:
   push:
     branches:
       - release/sinuca-br-2.3
+      - work/sinuca-br-2.4-complete
   workflow_dispatch:
 jobs:
   build:
@@ -61,19 +62,27 @@ jobs:
             echo "Verificando $script"
             node --check "$script"
           done
+      - name: Validate 2.4 texture assets
+        run: |
+          for asset in cloth-felt.svg walnut-wood.svg ball-clearcoat.svg cue-weave.svg; do
+            test -s "app/src/main/assets/textures/$asset"
+            grep -q '<svg' "app/src/main/assets/textures/$asset"
+            echo "Texture validada: $asset ($(wc -c < "app/src/main/assets/textures/$asset") bytes)"
+          done
+          grep -F 'sinuca-version" content="2.4' app/src/main/assets/index.html
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
       - name: Validate APK package and signature
         run: |
           APK=app/build/outputs/apk/debug/app-debug.apk
           test -s "$APK"
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.sinucabr.game.v2' versionCode='29' versionName='2.3'"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.sinucabr.game.v2' versionCode='30' versionName='2.4'"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK"
           sha256sum "$APK"
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Sinuca-BR-2.3-debug
+          name: Sinuca-BR-2.4-debug
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
