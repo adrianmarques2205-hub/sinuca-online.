@@ -459,6 +459,15 @@ html,body{background:radial-gradient(ellipse at 50% -15%,#25483a 0%,#0b1915 48%,
 #mainMenu .arenaBottomNav{width:100%!important}
 @media(max-width:520px){.lobbyFeature{grid-template-columns:1fr;min-height:0}.lobbyFeatureArt{min-height:120px}.lobbyFeatureInfo{padding:12px 14px 14px}.lobbyFeatureInfo h2{font-size:22px}.lobbyTableCard{flex-basis:112px}.lobbyQuickActions button{flex-direction:column;gap:2px}.lobbyRank{min-width:82px;padding:6px}.lobbyRank small{font-size:6px}}
 @media(max-height:620px){#mainMenu{gap:8px!important;padding-top:8px!important}.lobbyFeature{min-height:128px}.lobbyFeatureArt{min-height:128px}.lobbyTableCard{min-height:90px}.lobbyTableCard .lobbyMiniTable{height:43px}.lobbyQuickActions button{min-height:42px}}
+
+/* Detalhes de acabamento do seletor: bolas, taco, profundidade e resposta ao toque. */
+.lobbyTableVisual{background:radial-gradient(circle at 30% 50%,#f8f8f8 0 5px,#aab0b4 6px 7px,transparent 8px),radial-gradient(circle at 54% 43%,#f5d43b 0 5px,#9a7217 6px 7px,transparent 8px),radial-gradient(circle at 59% 55%,#d62e32 0 5px,#7d1418 6px 7px,transparent 8px),radial-gradient(circle at 65% 45%,#2e62d9 0 5px,#14367e 6px 7px,transparent 8px),var(--lobby-felt,#087047)}
+.lobbyTableVisual:after{content:"";position:absolute;left:31%;top:66%;width:43%;height:3px;border-radius:5px;background:linear-gradient(90deg,#d5b07a,#f4e0b9 45%,#8b5d31);box-shadow:0 2px 3px #0009;transform:rotate(-18deg);transform-origin:left center}
+.lobbyTableCard .lobbyMiniTable{background:radial-gradient(circle at 28% 55%,#f6f6f6 0 3px,#8c969a 4px 5px,transparent 6px),radial-gradient(circle at 55% 40%,#e4c238 0 3px,#876718 4px 5px,transparent 6px),radial-gradient(circle at 63% 58%,#d13b3e 0 3px,#7a1a21 4px 5px,transparent 6px),var(--lobby-felt)}
+.lobbyTableCard{transition:transform .16s ease,border-color .16s ease,filter .16s ease}
+.lobbyTableCard:active{transform:translateY(-2px) scale(.985);filter:brightness(1.12)}
+.lobbyFeatureActions button{transition:transform .16s ease,filter .16s ease}
+.lobbyFeatureActions button:active{transform:scale(.97);filter:brightness(1.12)}
 </style><script>
 (function(){
   var shown=false;
