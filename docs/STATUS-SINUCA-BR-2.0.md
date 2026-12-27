@@ -69,3 +69,12 @@
 - O cliente envia somente a intenção da tacada (mira, força e efeitos) e recebe `authoritative_state`. A física local fica desligada enquanto o jogador está em uma sala online.
 - Testes automatizados cobrem movimento/desaceleração, colisões, borrachas, caçapas, bola branca, validação da formação e regras de 8/9 bolas.
 - Limitações restantes: sincronização visual/interpolação entre tacadas, calibração física com dois aparelhos, auditoria de todas as variantes de regras e teste de reconexão/latência. Não declarar o multiplayer pronto para produção até concluir esses testes.
+
+
+## Sincronização visual online — etapa de reprodução
+- O motor de física agora pode capturar quadros determinísticos da tacada, com amostragem limitada a 360 quadros para controlar memória e tráfego.
+- O servidor transmite o estado final e os quadros de reprodução em pacotes de até oito quadros, respeitando o limite WebSocket de 32 KiB.
+- O cliente aguarda os pacotes, reproduz a sequência em tempo real e aplica o estado final autoritativo após a animação. Durante a reprodução, a entrada do jogador permanece bloqueada e a física local continua desativada.
+- Teste automatizado adicional confirma que os quadros capturados são determinísticos e terminam no mesmo estado final da simulação.
+- CI GitHub Actions #110 passou: sintaxe do servidor, testes, auditoria de dependências e sintaxe do JavaScript do Android WebView.
+- Ainda não houve teste real entre dois aparelhos nem compilação/instalação do APK desta etapa. O backend atualizado também precisa ser publicado no Render antes do teste online real.
