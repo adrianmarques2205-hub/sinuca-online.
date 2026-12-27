@@ -27,5 +27,5 @@ jobs:
         run: npm run check
       - name: Check Android WebView JavaScript syntax
         run: |
-          node -e 'const fs=require("fs"); const html=fs.readFileSync("../app/src/main/assets/index.html","utf8"); const scripts=[...html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)]; if(!scripts.length) throw new Error("No inline game script found"); fs.writeFileSync("/tmp/sinuca-client.js",scripts.map(x=>x[1]).join("\\n"));'
+          node -e 'const fs=require("fs"); const html=fs.readFileSync("../app/src/main/assets/index.html","utf8"); const a=html.indexOf("<script>"), b=html.lastIndexOf("</script>"); if(a<0||b<=a) throw new Error("Inline game script not found"); fs.writeFileSync("/tmp/sinuca-client.js",html.slice(a+8,b));'
           node --check /tmp/sinuca-client.js
