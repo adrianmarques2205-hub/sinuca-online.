@@ -1,28 +1,37 @@
 # Sinuca BR — servidor online
 
-Servidor Node.js + WebSocket com autenticação Firebase ID Token e Firestore.
+Servidor Node.js 24 + WebSocket + Firebase Admin/Firestore. O código do servidor está em `online-server/server.js`.
 
-## Configuração obrigatória no Render
-1. Publique a Blueprint deste repositório.
-2. No Firebase Console, abra o projeto `sinuca-br-82f3d` → Configurações do projeto → Contas de serviço → Gerar nova chave privada. Baixe o JSON com segurança.
-3. No serviço `sinuca2d-online` do Render, abra Environment e crie a variável secreta `FIREBASE_SERVICE_ACCOUNT_JSON`, colando o conteúdo completo desse JSON. Não coloque esse JSON no GitHub, em mensagens ou no APK.
-4. A conta de serviço precisa de acesso ao Firebase Authentication (verificação de ID tokens) e ao Firestore.
+## Configuração do serviço Render já existente
+O serviço Render `sinuca2d-online` já existe e usa a pasta `online-server`. Depois que o PR de desenvolvimento for integrado à branch de lançamento:
+1. No Render, abra o serviço `sinuca2d-online` e altere a branch de deploy para `release/sinuca-br-2.0` (ou a branch que receber a integração).
+2. Confirme Root Directory `online-server`, Build Command `npm install`, Start Command `npm start` e Health Check Path `/health`.
+3. No Firebase Console, abra o projeto `sinuca-br-82f3d` → Configurações do projeto → Contas de serviço → Gerar nova chave privada.
+4. No Render → Environment, crie o segredo `FIREBASE_SERVICE_ACCOUNT_JSON` e cole o JSON completo da chave privada. Não envie esse arquivo por chat nem o coloque no GitHub ou no APK.
 5. Faça deploy e confirme `/health` retornando `ok:true`.
-6. O cliente Android precisa estar com login Firebase ativo para conectar por WebSocket.
-7. Publique as regras do Firestore na raiz do repositório com Firebase CLI: `firebase deploy --only firestore:rules --project sinuca-br-82f3d` (é necessário autenticar a CLI com uma conta que tenha acesso ao projeto).
+6. Publique as regras de Firestore a partir da raiz do repositório: `firebase deploy --only firestore:rules --project sinuca-br-82f3d`. É necessário autenticar a Firebase CLI com uma conta que tenha acesso ao projeto.
 
-## API
+**O servidor falha ao iniciar sem `FIREBASE_SERVICE_ACCOUNT_JSON` ou Application Default Credentials.** Essa chave ainda precisa ser adicionada ao Render; ela não está no repositório.
+
+## API autenticada
 Todas as rotas `/api/*` exigem `Authorization: Bearer <Firebase ID token>`.
-- `GET/PATCH /api/me`: perfil e tag pública.
+- `GET/PATCH /api/me`: perfil, tag pública e estatísticas.
 - `GET /api/friends`, `POST /api/friends/request`, `POST /api/friends/requests/:id/accept`.
 - `GET/POST /api/clubs`, `POST /api/clubs/join`, `GET/POST /api/clubs/:id/messages`.
-- `GET/POST /api/tournaments`, `POST /api/tournaments/:id/join`.
-- `GET /api/leaderboard`, `GET /api/season`, `POST /api/progression`.
+- `GET/POST /api/tournaments`, `POST /api/tournaments/:id/join`, `POST /api/tournaments/:id/start`, `POST /api/tournaments/:id/matches/:matchId/report`.
+- `GET /api/leaderboard`, `GET /api/season`.
+- `GET /api/store`, `POST /api/store/purchase`, `POST /api/store/equip`, `POST /api/store/upgrade`.
+- `GET/POST /api/rewards/daily`.
 
-## WebSocket
-Conexão autenticada em `wss://<host>/?token=<Firebase ID token>`.
-Eventos: `quick_match`, `create`, `join`, `start`, `shot`, `state`, `leave`, `result`.
-O servidor controla salas, participantes e alternância de turno. A simulação física ainda é executada pelo anfitrião; não é anti-cheat autoritativo. Para competição com prêmios, será necessário mover também a simulação/validação de regras para o servidor.
+O servidor mantém moedas, inventário e recompensas diárias em Firestore. XP de partida é concedido após o anfitrião encerrar a partida; o campeão do torneio recebe bônus após os dois participantes confirmarem o resultado.
 
-## Importante
-A memória de salas e fila é mantida em processo; um serviço free com uma instância suporta o MVP, mas não alta disponibilidade. A progressão só deve ser enviada pelo cliente depois de resultado verificado. Pagamentos não fazem parte deste serviço.
+## WebSocket autenticado
+Conexão em `wss://<host>/?token=<Firebase ID token>`. Eventos: `quick_match`, `create`, `join`, `start`, `shot`, `state`, `place_ball`, `turn_update`, `leave`, `result`.
+O servidor autentica usuários, gerencia salas, participantes, fila e alternância de turnos. **A física ainda é simulada no aparelho do anfitrião**; portanto este é um MVP online, não um sistema anti-trapaça autoritativo. Resultados de partidas e torneios ainda precisam de simulação e validação completas no servidor antes de ranking competitivo com prêmios.
+
+## Limitações
+- Salas e fila ficam em memória; uma instância suporta o MVP, sem alta disponibilidade.
+- O chat de clube é persistido, mas não usa entrega em tempo real/push.
+- Torneios usam confirmação dos dois participantes; não há ainda integração automática de sala de partida com cada confronto.
+- Missões de tacadas permanecem locais; a recompensa diária é validada no servidor.
+- Google Play Billing e validação de compras em dinheiro real não estão implementados.
