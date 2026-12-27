@@ -4,10 +4,12 @@ Servidor Node.js + WebSocket com autenticação Firebase ID Token e Firestore.
 
 ## Configuração obrigatória no Render
 1. Publique a Blueprint deste repositório.
-2. No serviço `sinuca2d-online`, crie a variável secreta `FIREBASE_SERVICE_ACCOUNT_JSON` com o JSON de uma conta de serviço do mesmo projeto Firebase `sinuca-br-82f3d`. Não coloque esse JSON no GitHub nem no APK.
-3. A conta de serviço precisa de acesso ao Firebase Authentication (verificação de ID tokens) e ao Firestore.
-4. Faça deploy e confirme `/health` retornando `ok:true`.
-5. O cliente Android precisa estar com login Firebase ativo para conectar por WebSocket.
+2. No Firebase Console, abra o projeto `sinuca-br-82f3d` → Configurações do projeto → Contas de serviço → Gerar nova chave privada. Baixe o JSON com segurança.
+3. No serviço `sinuca2d-online` do Render, abra Environment e crie a variável secreta `FIREBASE_SERVICE_ACCOUNT_JSON`, colando o conteúdo completo desse JSON. Não coloque esse JSON no GitHub, em mensagens ou no APK.
+4. A conta de serviço precisa de acesso ao Firebase Authentication (verificação de ID tokens) e ao Firestore.
+5. Faça deploy e confirme `/health` retornando `ok:true`.
+6. O cliente Android precisa estar com login Firebase ativo para conectar por WebSocket.
+7. Publique as regras do Firestore na raiz do repositório com Firebase CLI: `firebase deploy --only firestore:rules --project sinuca-br-82f3d` (é necessário autenticar a CLI com uma conta que tenha acesso ao projeto).
 
 ## API
 Todas as rotas `/api/*` exigem `Authorization: Bearer <Firebase ID token>`.
