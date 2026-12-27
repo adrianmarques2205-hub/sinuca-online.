@@ -1,0 +1,8 @@
+services:
+  - type: web
+    name: sinuca2d-online
+    runtime: node
+    plan: free
+    rootDir: online-server
+    buildCommand: npm install
+    startCommand: npm start
