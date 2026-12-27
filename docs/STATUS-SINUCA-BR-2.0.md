@@ -42,7 +42,7 @@
 - O serviço Render `sinuca2d-online` existe, mas está configurado para a branch `main`; a branch de desenvolvimento é `work/sinuca-br-2.0-polish`.
 - O serviço não lista variáveis de ambiente próprias. Antes do deploy desta versão, configurar `FIREBASE_SERVICE_ACCOUNT_JSON` com chave privada do projeto Firebase `sinuca-br-82f3d`, atualizar a branch de deploy e publicar as regras Firestore com Firebase CLI.
 - A física da partida ainda é executada no aparelho do anfitrião. O servidor valida identidade, sala e turno, mas não valida fisicamente colisões, encaçapamentos ou regras; não é anti-cheat autoritativo.
-- Torneios usam confirmação dupla, mas ainda não vinculam automaticamente cada confronto a uma sala online.
+- Torneios já abrem salas autenticadas automaticamente para cada confronto e exigem confirmação dos dois jogadores do resultado registrado.
 - Mensagens de clubes ficam persistidas, sem push/entrega em tempo real.
 - Missões de tacadas continuam locais. Recompensa diária, inventário e moedas cosméticas são remotos.
 - Google Play Billing e validação de pagamentos reais ainda não implementados.
