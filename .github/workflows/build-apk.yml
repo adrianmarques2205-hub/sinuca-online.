@@ -89,6 +89,11 @@ jobs:
           APK=app/build/outputs/apk/debug/app-debug.apk
           test -s "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.sinucabr.game.v2' versionCode='30' versionName='2.4'"
+          for asset in cloth-felt.svg walnut-wood.svg ball-clearcoat.svg cue-weave.svg; do
+            unzip -l "$APK" | grep -F "assets/textures/$asset"
+          done
+          echo "Tamanho do APK:"
+          du -h "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK"
           sha256sum "$APK"
       - name: Upload APK
