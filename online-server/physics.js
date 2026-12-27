@@ -156,6 +156,8 @@ function simulateShot(input, shot, options = {}) {
   cue.sideSpin = spinX; cue.followSpin = spinY;
 
   const events = [];
+  const frames = options.captureFrames ? [] : null;
+  const frameInterval = frames ? Math.max(1, Math.ceil(MAX_SHOT_STEPS / 360)) : Infinity;
   let firstHit = null, ballInHand = !!options.ballInHand, steps = 0;
   for (; steps < MAX_SHOT_STEPS; steps++) {
     const result = stepPhysics(balls, FIXED_DT, { ballInHand });
@@ -163,9 +165,10 @@ function simulateShot(input, shot, options = {}) {
     ballInHand = result.ballInHand;
     if (firstHit === null && result.firstHit !== null) firstHit = result.firstHit;
     events.push(...result.events);
+    if (frames && (steps % frameInterval === 0 || !result.moving)) frames.push(balls.map(b => ({...b})));
     if (!result.moving) break;
   }
-  return { balls, events, firstHit, ballInHand, steps: steps + 1, settled: steps < MAX_SHOT_STEPS };
+  return { balls, events, firstHit, ballInHand, steps: steps + 1, settled: steps < MAX_SHOT_STEPS, ...(frames ? { frames } : {}) };
 }
 
 module.exports = { TABLE, BALL_RADIUS, POCKETS, FIXED_DT, MAX_SHOT_STEPS, validateBallState, stepPhysics, simulateShot };
