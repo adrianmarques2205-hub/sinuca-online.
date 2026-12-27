@@ -4,7 +4,7 @@
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:radial-gradient(ellipse at center,#253746,#080e15 78%);color:#fff;font-family:Arial,sans-serif}#app{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:9px;gap:8px}.top{width:min(97vw,1200px);display:flex;align-items:center;justify-content:space-between;gap:10px}.brand{font-weight:900;letter-spacing:2px;color:#f5d28a;text-shadow:0 2px 5px #000}.score{font-size:13px;color:#e6e9ed;background:#ffffff12;border:1px solid #ffffff22;border-radius:18px;padding:7px 12px}button{color:#21170b;background:linear-gradient(#ffe5a4,#c88c36);border:1px solid #ffdf9b;border-radius:18px;padding:8px 16px;font-weight:bold;box-shadow:0 3px 9px #0008}canvas{display:block;width:min(96vw,1200px);height:auto;max-height:78vh;aspect-ratio:16/9;object-fit:contain;touch-action:none;border-radius:10px;box-shadow:0 12px 32px #0009}footer{font-size:12px;color:#c5d0d8;text-align:center}
 </style></head><body><div id="app"><div class="top"><div class="brand">🎱 SNOOKER CLUB</div><div class="score" id="score">JOGADOR 1 · 0 TACADAS</div><button id="reset">NOVA PARTIDA</button></div><canvas id="game" width="1280" height="720"></canvas><footer>Toque perto da bola branca, arraste para trás e solte para tacar.</footer></div>
 <script>
-(()=>{const c=document.getElementById('game'),g=c.getContext('2d'),W=1280,H=720,T={x:92,y:72,w:1096,h:576},R=14.5,pockets=[],balls=[];let aim=null,shots=0,moving=false,trail=[];
+(()=>{const c=document.getElementById('game'),g=c.getContext('2d'),W=1280,H=720,T={x:92,y:72,w:1096,h:576},R=14.5,pockets=[],balls=[];let aim=null,shots=0,moving=false,trail=[],powerPct=0;
 [[T.x,T.y],[W/2,T.y],[T.x+T.w,T.y],[T.x,T.y+T.h],[W/2,T.y+T.h],[T.x+T.w,T.y+T.h]].forEach(([x,y])=>pockets.push({x,y,r:30}));
 const colors=['#f5d52e','#2164d8','#d92f35','#7938a7','#ee8b25','#279c65','#8b2929','#171717'];
 function reset(){balls.length=0;balls.push({x:390,y:360,vx:0,vy:0,angle:0,n:0,color:'#fff'});let k=0;for(let row=0;row<5;row++)for(let col=0;col<=row;col++){let n=k+1;balls.push({x:800+row*26,y:360+(col-row/2)*30,vx:0,vy:0,angle:0,n,color:colors[k%8]});k++}shots=0;trail=[];score()}
@@ -17,11 +17,11 @@ pockets.forEach(p=>{g.save();g.shadowColor='#000';g.shadowBlur=15;g.beginPath();
 function ball(b){g.save();g.shadowColor='#00150d';g.shadowBlur=7;g.shadowOffsetY=5;g.beginPath();g.arc(b.x,b.y,R,0,Math.PI*2);g.fillStyle=b.color;g.fill();g.restore();g.save();g.beginPath();g.arc(b.x,b.y,R,0,Math.PI*2);g.clip();if(b.n>8){g.save();g.translate(b.x,b.y);g.rotate(b.angle||0);g.fillStyle='#f4f0e5';g.fillRect(-R,-7,R*2,14);g.restore()}let sh=g.createRadialGradient(b.x-6,b.y-8,1,b.x+2,b.y+3,R+5);sh.addColorStop(0,'#ffffff');sh.addColorStop(.18,b.n===0?'#fff':b.color);sh.addColorStop(.72,b.n===0?'#ddd':b.color);sh.addColorStop(1,'#080b0b');g.fillStyle=sh;g.fillRect(b.x-R,b.y-R,R*2,R*2);g.restore();
 g.save();g.beginPath();g.arc(b.x+Math.cos(b.angle||0)*R*.58,b.y+Math.sin(b.angle||0)*R*.58,3.2,0,Math.PI*2);g.fillStyle='#ffffffcc';g.fill();g.beginPath();g.arc(b.x-Math.cos(b.angle||0)*R*.42,b.y-Math.sin(b.angle||0)*R*.42,2,0,Math.PI*2);g.fillStyle='#20202088';g.fill();g.restore();
 if(b.n){g.beginPath();g.arc(b.x,b.y,6.8,0,Math.PI*2);g.fillStyle='#fff';g.fill();g.fillStyle='#111';g.font='bold 8px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText(b.n,b.x,b.y)}g.beginPath();g.arc(b.x-5,b.y-7,2.5,0,Math.PI*2);g.fillStyle='#ffffffaa';g.fill()}
-function drawCue(b,ux,uy,back){const bx=b.x-ux*(R+5),by=b.y-uy*(R+5),tx=b.x-ux*back,ty=b.y-uy*back;g.save();g.lineCap='round';g.strokeStyle='#39200f';g.lineWidth=10;g.beginPath();g.moveTo(tx,ty);g.lineTo(bx,by);g.stroke();g.strokeStyle='#b77a3c';g.lineWidth=6;g.beginPath();g.moveTo(tx,ty);g.lineTo(bx,by);g.stroke();g.strokeStyle='#f2d6a2';g.lineWidth=2;g.beginPath();g.moveTo(bx-ux*8,by-uy*8);g.lineTo(bx,by);g.stroke();g.restore()}function drawAim(){let b=balls[0];if(!b)return;let ux=-1,uy=0,back=R+170;if(aim){let dx=b.x-aim.x,dy=b.y-aim.y,d=Math.hypot(dx,dy)||1,p=Math.min(1,d/180);ux=dx/d;uy=dy/d;back=R+18+p*105;g.save();g.strokeStyle='#ffffffbb';g.lineWidth=2;g.setLineDash([8,8]);g.beginPath();g.moveTo(b.x,b.y);g.lineTo(b.x+ux*440,b.y+uy*440);g.stroke();g.setLineDash([]);g.restore()}else if(moving)return;drawCue(b,ux,uy,back)}
+function drawCue(b,ux,uy,back){const bx=b.x-ux*(R+5),by=b.y-uy*(R+5),tx=b.x-ux*back,ty=b.y-uy*back;g.save();g.lineCap='round';g.shadowColor='#0009';g.shadowBlur=5;g.strokeStyle='#3b2112';g.lineWidth=13;g.beginPath();g.moveTo(tx,ty);g.lineTo(bx-ux*9,by-uy*9);g.stroke();g.shadowBlur=0;g.strokeStyle='#b77a3c';g.lineWidth=8;g.beginPath();g.moveTo(tx,ty);g.lineTo(bx-ux*9,by-uy*9);g.stroke();g.strokeStyle='#f1d5a2';g.lineWidth=3;g.beginPath();g.moveTo(bx-ux*9,by-uy*9);g.lineTo(bx,by);g.stroke();g.strokeStyle='#eee';g.lineWidth=1.5;g.beginPath();g.moveTo(tx,ty);g.lineTo(tx-ux*18,ty-uy*18);g.stroke();g.restore()}function drawAim(){let b=balls[0];if(!b||moving)return;let ux=-1,uy=0,back=R+135;if(aim){let dx=b.x-aim.x,dy=b.y-aim.y,d=Math.hypot(dx,dy)||1;ux=dx/d;uy=dy/d;powerPct=Math.min(100,d/2.4);back=R+18+powerPct*1.25;g.save();g.strokeStyle='#fff9';g.lineWidth=2;g.setLineDash([7,7]);g.beginPath();g.moveTo(b.x,b.y);g.lineTo(b.x+ux*460,b.y+uy*460);g.stroke();g.setLineDash([]);g.fillStyle='#111b';g.fillRect(520,24,240,14);g.fillStyle='#f5c36a';g.fillRect(522,26,236*powerPct/100,10);g.strokeStyle='#fff9';g.strokeRect(520,24,240,14);g.fillStyle='#fff';g.font='bold 14px Arial';g.textAlign='center';g.fillText('FORÇA '+Math.round(powerPct)+'%',640,17);g.restore()}drawCue(b,ux,uy,back)}
 function draw(){g.clearRect(0,0,W,H);table();for(let i=0;i<balls.length;i++)ball(balls[i]);drawAim()}
 function physics(dt){
 moving=false;
-const railE=.86,ballE=.97,clothDecel=85,railGrip=.97;
+const railE=.91,ballE=.985,clothDecel=360,railGrip=.985;
 for(let i=0;i<balls.length;i++){
  const b=balls[i];if(!b)continue;
  const oldX=b.x,oldY=b.y;
@@ -65,6 +65,9 @@ for(let i=0;i<balls.length;i++){
    const impulse=-(1+ballE)*rel*.5;
    a.vx-=impulse*nx;a.vy-=impulse*ny;
    b.vx+=impulse*nx;b.vy+=impulse*ny;
+   const tx=-ny,ty=nx,tan=(b.vx-a.vx)*tx+(b.vy-a.vy)*ty;
+   const grip=Math.max(-90,Math.min(90,tan*.06));
+   a.vx+=grip*tx;a.vy+=grip*ty;b.vx-=grip*tx;b.vy-=grip*ty;
   }
  }
 }
