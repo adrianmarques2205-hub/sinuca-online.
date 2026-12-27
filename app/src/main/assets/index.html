@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Sinuca 2D</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;color:#fff;font-family:Arial,sans-serif}
+#app{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px;gap:8px}
+header{width:min(96vw,1100px);display:flex;justify-content:space-between;align-items:center;font-weight:bold}
+small{opacity:.8;font-weight:normal}
+canvas{width:min(96vw,1100px);height:auto;max-height:78vh;aspect-ratio:16/9;touch-action:none;border-radius:12px;box-shadow:0 8px 30px #0009}
+footer{font-size:13px;opacity:.85;text-align:center}
+button{background:#e8b34d;border:0;border-radius:20px;padding:8px 18px;font-weight:bold}
+</style></head>
+<body><div id="app">
+<header><span>🎱 SINUCA 2D</span><span id="score">Jogador 1</span><button id="reset">Reiniciar</button></header>
+<canvas id="game" width="1200" height="675"></canvas>
+<footer>Arraste para trás a partir da bola branca e solte para tacar. Toque em Reiniciar para começar de novo.</footer>
+</div>
+<script>
+(()=> {
+const c=document.getElementById('game'),ctx=c.getContext('2d'),W=c.width,H=c.height;
+const table={x:75,y:65,w:1050,h:545}, pockets=[];
+const R=14, balls=[];let aiming=null, moving=false, shots=0;
+for(const [x,y] of [[75,65],[600,65],[1125,65],[75,610],[600,610],[1125,610]])pockets.push({x,y,r:29});
+function setup(){balls.length=0;balls.push({x:390,y:337,vx:0,vy:0,color:'#fff',n:0});
+const colors=['#f5d442','#2468d8','#d73535','#8137a5','#f18a27','#249b64','#922b25','#171717','#f5d442','#2468d8','#d73535','#8137a5','#f18a27','#249b64','#922b25'];
+let k=0;for(let row=0;row<5;row++)for(let col=0;col<=row;col++){let x=770+row*25,y=337+(col-row/2)*29;balls.push({x,y,vx:0,vy:0,color:colors[k%colors.length],n:k+1});k++}shots=0;document.getElementById('score').textContent='Tacadas: 0';}
+function draw(){ctx.clearRect(0,0,W,H);ctx.fillStyle='#5a321d';ctx.fillRect(20,20,1160,635);ctx.fillStyle='#176b43';ctx.fillRect(table.x,table.y,table.w,table.h);
+ctx.strokeStyle='#b98b52';ctx.lineWidth=10;ctx.strokeRect(table.x+5,table.y+5,table.w-10,table.h-10);
+pockets.forEach(p=>{ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fillStyle='#080808';ctx.fill()});
+balls.forEach(b=>{ctx.beginPath();ctx.arc(b.x,b.y,R,0,Math.PI*2);ctx.fillStyle=b.color;ctx.fill();ctx.strokeStyle='#ddd';ctx.lineWidth=1.5;ctx.stroke();if(b.n){ctx.beginPath();ctx.arc(b.x,b.y,6,0,Math.PI*2);ctx.fillStyle='white';ctx.fill();ctx.fillStyle='#111';ctx.font='8px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(b.n),b.x,b.y)}});
+if(aiming){let b=balls[0];ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(b.x+(b.x-aiming.x)*2,b.y+(b.y-aiming.y)*2);ctx.strokeStyle='#fff9';ctx.setLineDash([9,8]);ctx.lineWidth=3;ctx.stroke();ctx.setLineDash([])}
+requestAnimationFrame(draw)}
+function physics(){moving=false;for(let i=0;i<balls.length;i++){let b=balls[i];b.x+=b.vx;b.y+=b.vy;b.vx*=.986;b.vy*=.986;if(Math.hypot(b.vx,b.vy)>.08)moving=true;else b.vx=b.vy=0;
+if(b.x<R+table.x+5||b.x>table.x+table.w-R-5)b.vx*=-.92;if(b.y<R+table.y+5||b.y>table.y+table.h-R-5)b.vy*=-.92;
+for(const p of pockets)if(Math.hypot(b.x-p.x,b.y-p.y)<p.r-3){if(b.n===0){b.x=390;b.y=337;b.vx=b.vy=0}else balls.splice(i--,1);break}
+for(let j=i+1;j<balls.length;j++){let a=balls[j],dx=a.x-b.x,dy=a.y-b.y,d=Math.hypot(dx,dy);if(d&&d<2*R){let nx=dx/d,ny=dy/d,rel=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;if(rel>0){b.vx-=rel*nx;b.vy-=rel*ny;a.vx+=rel*nx;a.vy+=rel*ny}let overlap=2*R-d;b.x-=nx*overlap/2;b.y-=ny*overlap/2;a.x+=nx*overlap/2;a.y+=ny*overlap/2}}}
+}
+function pos(e){let r=c.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}
+c.addEventListener('pointerdown',e=>{if(moving)return;let p=pos(e),b=balls[0];if(Math.hypot(p.x-b.x,p.y-b.y)<65){aiming=p;c.setPointerCapture(e.pointerId)}});
+c.addEventListener('pointermove',e=>{if(aiming)aiming=pos(e)});
+c.addEventListener('pointerup',e=>{if(!aiming)return;let p=pos(e),b=balls[0],dx=b.x-p.x,dy=b.y-p.y,len=Math.hypot(dx,dy)||1,power=Math.min(24,len*.12);b.vx=dx/len*power;b.vy=dy/len*power;aiming=null;shots++;document.getElementById('score').textContent='Tacadas: '+shots});
+document.getElementById('reset').onclick=setup;setup();setInterval(physics,16);draw();
+})();
+</script></body></html>
