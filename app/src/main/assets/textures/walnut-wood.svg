@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<defs>
+ <linearGradient id="walnut" x2="0" y2="1"><stop stop-color="#8d522b"/><stop offset=".22" stop-color="#5d321b"/><stop offset=".52" stop-color="#9b6033"/><stop offset=".78" stop-color="#4b2818"/><stop offset="1" stop-color="#754326"/></linearGradient>
+ <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".018 .24" numOctaves="3" seed="9"/><feColorMatrix values=".62 0 0 0 .16 .30 0 0 0 .07 .12 0 0 0 .025 0 0 0 .36 0"/></filter>
+ <pattern id="lines" width="170" height="512" patternUnits="userSpaceOnUse"><path d="M18 0C4 90 34 142 16 230S33 390 13 512M74 0C96 80 56 170 82 252S66 420 88 512M142 0C121 120 159 190 135 310S152 430 132 512" fill="none" stroke="#e1a66a" stroke-opacity=".20" stroke-width="3"/><path d="M42 0C56 110 32 210 52 310S40 430 58 512M112 0C100 100 124 220 105 330S118 440 102 512" fill="none" stroke="#170a05" stroke-opacity=".32" stroke-width="5"/></pattern>
+</defs>
+<rect width="512" height="512" fill="url(#walnut)"/>
+<rect width="512" height="512" filter="url(#grain)" opacity=".62"/>
+<rect width="512" height="512" fill="url(#lines)"/>
+<path d="M0 90Q120 70 250 94T512 84M0 360Q150 338 280 364T512 350" fill="none" stroke="#f2c18b" stroke-opacity=".13" stroke-width="5"/>
+</svg>
