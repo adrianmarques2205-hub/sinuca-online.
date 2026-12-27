@@ -125,8 +125,8 @@ async function handleApi(req,res,url){
  if(clubChat&&method==='POST'){
   const member=await db.collection('clubMembers').doc(clubChat[1]+'_'+uid).get();if(!member.exists)return json(res,403,{error:'Você não faz parte deste clube.'});
   const message=clean(body.message,240);if(!message)return json(res,400,{error:'Mensagem vazia.'});
-  const p=await profile(uid),ref=db.collection('clubs').doc(clubChat[1]).collection('messages').doc();
-  await ref.set({uid,displayName:clean(p.displayName,18),message,createdAt:now()});return json(res,201,{id:ref.id,message});
+  const p=await profile(uid),ref=db.collection('clubs').doc(clubChat[1]).collection('messages').doc(),payload={id:ref.id,uid,displayName:clean(p.displayName,18),message,createdAt:new Date().toISOString()};
+  await ref.set({...payload,createdAt:now()});for(const client of wss.clients)if(client.clubSubscriptions?.has(clubChat[1]))send(client,{type:'club_message',message:payload});return json(res,201,payload);
  }
  if(path==='/api/tournaments'&&method==='GET'){
   const snap=await db.collection('tournaments').orderBy('createdAt','desc').limit(30).get();
@@ -187,6 +187,10 @@ wss.on('connection',ws=>{
   try {
   let m;try{m=JSON.parse(raw.toString())}catch{return send(ws,{type:'error',message:'Mensagem inválida.'});}
   if(!limited(ws.uid,'ws:'+String(m.type||''),90))return send(ws,{type:'error',message:'Limite de mensagens excedido.'});
+  if(m.type==='subscribe_club'){
+   const clubId=clean(m.clubId,64),member=await db.collection('clubMembers').doc(clubId+'_'+ws.uid).get();if(!member.exists)return send(ws,{type:'error',message:'Você não participa deste clube.'});
+   ws.clubSubscriptions=ws.clubSubscriptions||new Set();ws.clubSubscriptions.clear();ws.clubSubscriptions.add(clubId);send(ws,{type:'club_subscribed',clubId});return;
+  }
   if(m.type==='tournament_match'){
    if(ws.room)return send(ws,{type:'error',message:'Saia da partida atual antes de entrar em um confronto de torneio.'});
    const tournamentId=clean(m.tournamentId,64),matchId=Number(m.matchId),ref=db.collection('tournaments').doc(tournamentId),snap=await ref.get();
