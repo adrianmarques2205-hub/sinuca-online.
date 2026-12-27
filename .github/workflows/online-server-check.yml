@@ -25,6 +25,10 @@ jobs:
         run: npm install
       - name: Check server JavaScript syntax
         run: npm run check
+      - name: Summarize dependency audit
+        run: |
+          npm audit --json > /tmp/audit.json || true
+          node -e 'const a=require("/tmp/audit.json"); console.log("Dependency vulnerabilities:",JSON.stringify(a.metadata?.vulnerabilities||{})); for(const [name,v] of Object.entries(a.vulnerabilities||{})) console.log(name, v.severity, v.range, "fix:", JSON.stringify(v.fixAvailable));'
       - name: Check Android WebView JavaScript syntax
         run: |
           node -e 'const fs=require("fs"); const html=fs.readFileSync("../app/src/main/assets/index.html","utf8"); const a=html.indexOf("<script>"), b=html.lastIndexOf("</script>"); if(a<0||b<=a) throw new Error("Inline game script not found"); fs.writeFileSync("/tmp/sinuca-client.js",html.slice(a+8,b));'
