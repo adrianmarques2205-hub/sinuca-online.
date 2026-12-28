@@ -99,6 +99,33 @@ jobs:
           if not all(checks.values()):
               raise SystemExit('AUDIT ERROR: regra offline de sinuca incompleta')
           PY
+      - name: Validate aim vector and responsive canvas geometry
+        run: |
+          node <<'NODE'
+          const assert = require('node:assert/strict');
+          const vm = require('node:vm');
+          const fs = require('node:fs');
+          const html = fs.readFileSync('app/src/main/assets/index.html','utf8');
+          const match = html.match(/function getAimDirection\\(b,point\\)\\{[\\s\\S]*?\\n\\}/);
+          assert.ok(match,'helper único de direção da mira deve existir');
+          const getAimDirection = vm.runInNewContext(match[0]+';getAimDirection');
+          for (const [point,expected] of [
+            [{x:0,y:0},{x:1/Math.sqrt(2),y:1/Math.sqrt(2)}],
+            [{x:20,y:0},{x:-1,y:0}],
+            [{x:0,y:20},{x:0,y:-1}]
+          ]) {
+            const got = getAimDirection({x:10,y:10},point);
+            assert.ok(Math.abs(got.x-expected.x)<1e-9 && Math.abs(got.y-expected.y)<1e-9,
+              'direção da mira deve estar normalizada e apontar da bola para longe do ponto selecionado');
+          }
+          assert.match(html,/function drawAim\\(\\)[\\s\\S]*?getAimDirection\\(b,aim\\)/,
+            'taco e guia visual devem usar o mesmo vetor de mira');
+          assert.match(html,/const direction=getAimDirection\\(b,aim\\)/,
+            'a tacada real deve usar o mesmo vetor da mira');
+          assert.match(html,/#game\\{[\\s\\S]*?width:min\\(96vw,1200px,calc\\(\\(100dvh - 130px\\)\\*1\\.7777778\\)\\)/,
+            'canvas deve limitar largura pela altura sem distorcer a proporção');
+          console.log('Vetores cardinais/diagonais e geometria responsiva do canvas aprovados.');
+          NODE
       - name: Validate 2.4 texture assets
         run: |
           for asset in cloth-felt.svg walnut-wood.svg ball-clearcoat.svg cue-weave.svg; do
