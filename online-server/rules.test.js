@@ -27,4 +27,18 @@ assert.equal(shot('8ball', 1, [cueHit, { type: 'rail', ball: 1, side: 'left' }])
 const prematureEight = shot('8ball', 1, [cueHit], [8]);
 assert.equal(prematureEight.foul, true);
 assert.equal(prematureEight.winnerSeat, 1);
+const sameShotLastBallAndEight = resolveShot({
+  mode: '8ball',
+  ballsBefore: [{ n: 0 }, { n: 1 }, { n: 8 }],
+  simulation: {
+    balls: [{ n: 0 }],
+    events: [cueHit, { type: 'pocket', ball: 1 }, { type: 'pocket', ball: 8 }],
+    firstHit: 1,
+    ballInHand: false
+  },
+  group: 'solid',
+  shooterSeat: 0
+});
+assert.equal(sameShotLastBallAndEight.foul, true);
+assert.equal(sameShotLastBallAndEight.winnerSeat, 1);
 console.log('Regras online: contato inicial, tabela/encaçapamento após contato e derrota na 8 prematura validados.');
