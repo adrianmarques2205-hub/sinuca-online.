@@ -15,7 +15,10 @@ function resolveShot({ mode = '8ball', ballsBefore, simulation, group = null, sh
   const remainingBefore = ballsBefore.filter(b => b.n > 0);
   const remainingAfter = simulation.balls.filter(b => b.n > 0);
   const lowest = remainingBefore.length ? Math.min(...remainingBefore.map(b => b.n)) : null;
-  let foul = scratch || firstHit == null;
+  const cueContactIndex = simulation.events.findIndex(e => e.type === 'collision' && (e.a === 0 || e.b === 0));
+  const railOrPocketAfterContact = cueContactIndex >= 0 && simulation.events.slice(cueContactIndex + 1)
+    .some(e => e.type === 'rail' || (e.type === 'pocket' && e.ball !== 0));
+  let foul = scratch || firstHit == null || !railOrPocketAfterContact;
   let nextGroup = group;
   let winnerSeat = null;
   const respot = isNineBall && pocketed.includes(9) && (scratch || firstHit !== lowest) ? [9] : [];
