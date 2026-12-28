@@ -744,6 +744,124 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   #mainMenu .lobbyModeCard{min-height:62px}
 }
 
+
+
+/* SINUCA BR — lobby visual estilo arcade premium, inspirado na opção 2 escolhida. */
+#mainMenu{
+  position:fixed!important;inset:0!important;width:100%!important;max-width:none!important;height:100dvh!important;min-height:100dvh!important;
+  padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))!important;
+  display:none;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;gap:clamp(8px,1.5vh,14px)!important;
+  overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;
+  background:linear-gradient(180deg,rgba(4,13,32,.86),rgba(4,15,35,.88)),url("capa-sinuca-br.svg") center 43%/cover fixed!important;
+  color:#fff!important;font-family:Arial,sans-serif!important;
+}
+#mainMenu>*{position:relative;flex:0 0 auto;width:min(100%,1040px);min-width:0;margin:0!important}
+#mainMenu .menuHead{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px;padding:8px 12px!important;min-height:66px;border:1px solid #8bbcff66!important;border-radius:18px!important;background:linear-gradient(100deg,#071a39ed,#0a2e50e8 55%,#101d42ed)!important;box-shadow:0 8px 22px #0008,inset 0 1px #ffffff25!important}
+#mainMenu .menuBrand{display:flex;align-items:center;gap:10px;min-width:0}
+#mainMenu .menuBrandBall{display:grid;place-items:center;width:43px;height:43px;flex:0 0 43px;border:3px solid #fff;border-radius:50%;background:radial-gradient(circle at 32% 25%,#fff,#b9c7d9 35%,#111b2d 72%);color:#101827;font-size:23px;font-weight:1000;box-shadow:0 3px 9px #0009}
+#mainMenu .menuBrandText{font-size:clamp(17px,3vw,25px);font-weight:1000;letter-spacing:1px;line-height:1}
+#mainMenu .menuBrandText b{color:#ffcf43}
+#mainMenu .menuBrandText small{display:block;margin-top:5px;color:#9ed9ff;font-size:8px;letter-spacing:2px}
+#mainMenu .menuHeaderActions{display:flex;gap:8px;align-items:center}
+#mainMenu #menuCoins,#mainMenu #menuSound{min-height:40px;padding:8px 13px!important;border:1px solid #9bcaff88!important;border-radius:12px!important;background:linear-gradient(180deg,#174e81,#0b2b53)!important;color:#fff!important;font-size:12px!important;font-weight:1000!important;box-shadow:0 3px 8px #0007!important;white-space:nowrap}
+#mainMenu .lobbyWelcome{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px;padding:2px 4px!important}
+#mainMenu .welcomeCopy{min-width:0}
+#mainMenu .welcomeCopy>small{display:block;color:#79dcff;font-size:9px;font-weight:1000;letter-spacing:1.8px}
+#mainMenu .welcomeCopy h1{margin:4px 0!important;color:#fff!important;font-size:clamp(17px,3.8vw,25px)!important;line-height:1.12!important;letter-spacing:.5px;text-shadow:0 3px 8px #000}
+#mainMenu .welcomeCopy p{margin:0!important;color:#d0e4f4!important;font-size:10px!important}
+#mainMenu .lobbyRank{display:grid!important;grid-template-columns:34px auto;align-items:center;gap:2px 7px;min-width:112px;padding:8px 10px!important;border:1px solid #a9cfff99!important;border-radius:13px!important;background:linear-gradient(145deg,#145e9c,#10264e)!important;color:#fff!important;box-shadow:0 4px 12px #0007!important}
+#mainMenu .lobbyRank span{grid-row:span 2;font-size:25px}
+#mainMenu .lobbyRank b{font-size:10px;color:#fff}
+#mainMenu .lobbyRank small{font-size:7px;color:#a8dfff;letter-spacing:.7px}
+#mainMenu .lobbyFeature{display:grid!important;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr)!important;min-height:clamp(118px,21vh,190px)!important;overflow:hidden;border:1px solid #7dd5ff99!important;border-radius:18px!important;background:linear-gradient(110deg,#073f73ee,#0a2453f2 58%,#26165aee)!important;box-shadow:0 10px 26px #0009,inset 0 1px #ffffff30!important}
+#mainMenu .lobbyFeatureArt{position:relative;display:grid;place-items:center;min-height:inherit!important;overflow:hidden;background:radial-gradient(ellipse at 48% 42%,#2aa7ff99,#06366a 70%)!important}
+#mainMenu .lobbyTableVisual{width:76%!important;height:64%!important;border:8px solid #d79b43!important;border-radius:15px!important;background:radial-gradient(circle at 30% 55%,#fff 0 7px,#aab8c5 8px 9px,transparent 10px),radial-gradient(circle at 57% 42%,#f5d83d 0 7px,#9a7217 8px 9px,transparent 10px),radial-gradient(circle at 63% 56%,#e83c47 0 7px,#7d1418 8px 9px,transparent 10px),radial-gradient(circle at 70% 42%,#376df2 0 7px,#14367e 8px 9px,transparent 10px),#0878bd!important;box-shadow:inset 0 0 0 3px #f4d08c,0 13px 22px #000b!important}
+#mainMenu .lobbyTableVisual:before{border-color:#ffffff99!important}
+#mainMenu .featureBall{position:absolute;display:grid;place-items:center;width:29px;height:29px;border:2px solid #fff;border-radius:50%;font-size:14px;font-weight:1000;color:#111;box-shadow:0 4px 8px #0009}
+#mainMenu .featureBallOne{right:18%;top:20%;background:radial-gradient(circle at 30% 25%,#fff,#111 65%)}
+#mainMenu .featureBallTwo{right:8%;bottom:19%;background:radial-gradient(circle at 30% 25%,#fff,#e52c38 65%)}
+#mainMenu .lobbyFeatureInfo{display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;gap:5px!important;padding:14px!important}
+#mainMenu .lobbyFeatureInfo>small{color:#8be3ff!important;font-size:9px!important;font-weight:1000;letter-spacing:1.5px}
+#mainMenu .lobbyFeatureInfo h2{margin:0!important;color:#fff!important;font-size:clamp(20px,4vw,29px)!important;text-shadow:0 2px 5px #000}
+#mainMenu .lobbyFeatureInfo p{margin:0 0 5px!important;color:#d3eaff!important;font-size:10px!important}
+#mainMenu .lobbyFeatureActions button{min-height:35px;padding:7px 12px!important;border:1px solid #c3f5ff!important;border-radius:10px!important;background:linear-gradient(180deg,#31d75a,#079b40)!important;color:#fff!important;font-size:10px!important;font-weight:1000;box-shadow:0 3px 8px #0008!important}
+#mainMenu .lobbySectionHead{display:flex!important;align-items:end!important;justify-content:space-between!important;gap:8px;padding:2px 3px 0!important}
+#mainMenu .lobbySectionHead small{display:block;color:#8bdcff!important;font-size:8px!important;font-weight:1000;letter-spacing:1.5px}
+#mainMenu .lobbySectionHead b{display:block;margin-top:3px;color:#fff!important;font-size:12px!important;letter-spacing:.8px}
+#mainMenu .lobbySectionHead>span{color:#a9d5f7!important;font-size:8px!important;font-weight:900}
+#mainMenu .lobbyModeGrid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:10px!important;width:100%!important}
+#mainMenu .lobbyModeCard{position:relative!important;display:grid!important;grid-template-columns:38px minmax(0,1fr) 15px!important;grid-template-rows:auto auto!important;align-items:center!important;gap:4px 8px!important;min-width:0!important;min-height:84px!important;padding:11px!important;border:1px solid #ffffff99!important;border-radius:16px!important;color:#fff!important;text-align:left!important;box-shadow:0 7px 15px #0009,inset 0 1px #ffffff70!important;transition:transform .15s ease,filter .15s ease!important}
+#mainMenu .lobbyModeCard:active{transform:scale(.97)!important;filter:brightness(1.15)}
+#mainMenu .lobbyModePlay{background:linear-gradient(145deg,#27a8ff,#0753bf)!important}
+#mainMenu .lobbyModeOnline{background:linear-gradient(145deg,#23d978,#087b48)!important}
+#mainMenu .lobbyModeTournament{background:linear-gradient(145deg,#ffc72e,#d96b08)!important}
+#mainMenu .lobbyModeShop{background:linear-gradient(145deg,#d45cff,#721ac0)!important}
+#mainMenu .lobbyModeIcon{grid-column:1;grid-row:1/3;display:grid;place-items:center;width:36px;height:36px;border:1px solid #ffffff88;border-radius:11px;background:#06152c35;font-size:21px!important}
+#mainMenu .lobbyModeCard strong{grid-column:2;grid-row:1;min-width:0;font-size:clamp(10px,1.5vw,14px)!important;font-weight:1000;line-height:1.1;overflow-wrap:anywhere}
+#mainMenu .lobbyModeCard small{grid-column:2;grid-row:2;min-width:0;color:#ffffffdc!important;font-size:8px!important;font-weight:800;line-height:1.2;overflow-wrap:anywhere}
+#mainMenu .lobbyModeCard i{grid-column:3;grid-row:1/3;font-size:17px;font-style:normal}
+#mainMenu .lobbyTableHeading{margin-top:1px!important}
+#mainMenu .lobbyTableRail{display:flex!important;gap:9px!important;width:100%!important;overflow-x:auto!important;overflow-y:hidden!important;padding:2px 2px 7px!important;scroll-snap-type:x mandatory;touch-action:pan-x!important}
+#mainMenu .lobbyTableCard{flex:0 0 112px!important;min-height:83px!important;display:flex!important;flex-direction:column!important;gap:5px!important;padding:7px!important;border:1px solid #8acbff88!important;border-radius:12px!important;background:linear-gradient(150deg,#113f68,#081b3a)!important;color:#fff!important;scroll-snap-align:start}
+#mainMenu .lobbyTableCard.is-active{border:2px solid #ffe16b!important;background:linear-gradient(150deg,#176e83,#0b2d53)!important;box-shadow:0 0 0 2px #ffe16b33,0 5px 12px #0008!important}
+#mainMenu .lobbyTableCard .lobbyMiniTable{height:39px!important;border:5px solid #d19a50!important;border-radius:7px!important;background:var(--lobby-felt,#0781ba)!important;box-shadow:inset 0 0 0 1px #fff7,0 3px 7px #0008!important}
+#mainMenu .lobbyTableCard strong{font-size:9px!important;color:#fff!important}
+#mainMenu .lobbyTableCard small{font-size:7px!important;color:#bfe7ff!important}
+#mainMenu .lobbyQuickActions{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px!important;width:100%!important}
+#mainMenu .lobbyQuickActions button{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:7px!important;min-width:0!important;min-height:44px!important;padding:6px!important;border:1px solid #ffffff55!important;border-radius:11px!important;background:linear-gradient(145deg,#153a5e,#0a1c38)!important;color:#fff!important;font-size:9px!important;box-shadow:0 4px 9px #0007!important}
+#mainMenu .lobbyQuickActions button span{font-size:17px!important}
+#mainMenu .lobbyQuickActions button b{font-size:8px!important}
+#mainMenu .arenaBottomNav{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:5px!important;width:100%!important;margin-top:auto!important;padding:6px!important;border:1px solid #8acbff66!important;border-radius:14px!important;background:#06152beF!important;box-shadow:0 6px 16px #0009!important}
+#mainMenu .arenaBottomNav button{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:2px!important;min-width:0!important;min-height:42px!important;padding:4px 2px!important;border:0!important;border-radius:9px!important;background:transparent!important;color:#d7efff!important;font-size:8px!important;font-weight:900!important;box-shadow:none!important}
+#mainMenu .arenaBottomNav button span{font-size:16px!important}
+#mainMenu button{touch-action:manipulation!important}
+@media(max-width:620px){
+ #mainMenu{gap:8px!important;padding-left:10px!important;padding-right:10px!important}
+ #mainMenu .menuHead{min-height:54px;padding:6px 8px!important}
+ #mainMenu .menuBrandBall{width:36px;height:36px;flex-basis:36px;font-size:19px}
+ #mainMenu .menuBrandText{font-size:17px}
+ #mainMenu .menuBrandText small{font-size:6px;letter-spacing:1.2px}
+ #mainMenu #menuCoins,#mainMenu #menuSound{min-height:35px;padding:6px 8px!important;font-size:10px!important}
+ #mainMenu .welcomeCopy h1{font-size:17px!important}
+ #mainMenu .welcomeCopy p{font-size:9px!important}
+ #mainMenu .lobbyRank{min-width:94px;padding:6px!important}
+ #mainMenu .lobbyFeature{grid-template-columns:minmax(0,1fr) minmax(0,.95fr)!important;min-height:116px!important}
+ #mainMenu .lobbyFeatureArt{min-height:116px!important}
+ #mainMenu .lobbyFeatureInfo{padding:9px!important}
+ #mainMenu .lobbyFeatureInfo h2{font-size:20px!important}
+ #mainMenu .lobbyFeatureInfo p{font-size:8px!important}
+ #mainMenu .lobbyModeGrid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important}
+ #mainMenu .lobbyModeCard{min-height:68px!important;padding:8px!important}
+ #mainMenu .lobbyModeCard strong{font-size:11px!important}
+ #mainMenu .lobbyModeCard small{font-size:7px!important}
+ #mainMenu .lobbyQuickActions{gap:6px!important}
+ #mainMenu .lobbyQuickActions button{flex-direction:column!important;min-height:48px!important;gap:2px!important}
+ #mainMenu .lobbyQuickActions button span{font-size:15px!important}
+ #mainMenu .lobbyQuickActions button b{font-size:7px!important}
+}
+@media(max-width:380px){
+ #mainMenu .menuHeaderActions{gap:4px}
+ #mainMenu #menuCoins,#mainMenu #menuSound{padding:5px 6px!important;font-size:9px!important}
+ #mainMenu .lobbyRank{min-width:78px;grid-template-columns:26px auto;gap:2px 4px}
+ #mainMenu .lobbyRank span{font-size:20px}
+ #mainMenu .lobbyRank b{font-size:8px}
+ #mainMenu .lobbyRank small{font-size:6px}
+ #mainMenu .lobbyFeature{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}
+ #mainMenu .lobbyFeatureInfo h2{font-size:17px!important}
+ #mainMenu .lobbyFeatureActions button{font-size:8px!important;padding:6px 8px!important}
+ #mainMenu .lobbyTableCard{flex-basis:98px!important}
+}
+@media(max-height:620px){
+ #mainMenu{gap:6px!important}
+ #mainMenu .lobbyWelcome{display:none!important}
+ #mainMenu .lobbyFeature{min-height:92px!important}
+ #mainMenu .lobbyFeatureArt{min-height:92px!important}
+ #mainMenu .lobbyFeatureInfo{padding:7px!important}
+ #mainMenu .lobbyTableCard{min-height:70px!important}
+ #mainMenu .lobbyTableCard .lobbyMiniTable{height:30px!important}
+ #mainMenu .lobbyQuickActions button{min-height:36px!important}
+}
+
 </style><script>
 (function(){
   var shown=false;
@@ -763,15 +881,35 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   window.addEventListener("unhandledrejection",function(event){showBootFailure(event.reason&&event.reason.message||"Falha ao preparar o jogo.")});
   window.setTimeout(function(){if(!window.__sinucaBootComplete)showBootFailure("A inicialização demorou mais que o esperado. Toque em tentar novamente.");},12000);
 })();
-</script></head><body><section id="gameCover"><img class="coverArt" src="capa-sinuca-br.svg" alt="Capa do jogo Sinuca BR"><div class="coverActions"><strong>CARREGANDO SINUCA BR</strong><div class="loadingTrack"><i></i></div><span>PREPARANDO A MESA...</span></div></section><section id="loginScreen"><div class="loginCard"><div class="loginBall">8</div><h1>SINUCA BR</h1><p>Entre ou crie sua conta para jogar</p><input id="authName" class="authField" type="text" maxlength="24" autocomplete="nickname" placeholder="Nome do jogador (para cadastro)"><input id="authEmail" class="authField" type="email" maxlength="120" autocomplete="email" placeholder="Seu e-mail"><input id="authPassword" class="authField" type="password" minlength="6" autocomplete="current-password" placeholder="Senha (mínimo 6 caracteres)"><button id="emailLogin" class="social guest">ENTRAR COM E-MAIL</button><button id="emailRegister" class="social guest">CRIAR CONTA</button><button id="emailReset" class="social" style="background:#263d49;color:#fff;border:1px solid #77909c">ESQUECI MINHA SENHA</button><button id="loginGuest" class="social" style="background:#34434a;color:#fff;border:1px solid #667780">ENTRAR COMO VISITANTE</button><small id="loginNotice">Sua conta será protegida pelo Firebase Authentication.</small></div></section><section id="mainMenu">
-<div class="menuHead"><span>🎱 SINUCA BR <small style="font-size:9px;color:#a9c6ad;letter-spacing:3px">ARENA</small></span><button id="menuCoins" type="button" data-page="shop" aria-label="Abrir loja e ver saldo">🪙 2.500</button><button id="menuSound" type="button" aria-label="Ativar ou silenciar sons">🔊 SOM</button></div>
-<div class="lobbyWelcome"><div><small>ARENA SINUCA BR</small><h1>ESCOLHA SUA MESA</h1><p>Entre na arena, escolha seu destino e prepare a tacada.</p></div><button class="lobbyRank" type="button" data-page="profile" aria-label="Abrir perfil do jogador"><span>🎱</span><b>MEU PERFIL</b><small>VER PROGRESSO E ESTATÍSTICAS</small></button></div>
-<div class="lobbyFeature"><div class="lobbyFeatureArt"><div class="lobbyTableVisual"><span></span><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="lobbyFeatureGlow"></div></div><div class="lobbyFeatureInfo"><small>MESA SELECIONADA</small><h2 id="lobbySelectedName">BRASIL</h2><p id="lobbySelectedDesc">Arena clássica · Partidas de 8 bolas</p><div class="lobbyFeatureActions"><button type="button" data-page="friends">JOGAR ONLINE <span>➜</span></button></div></div></div>
-<div class="lobbySectionHead"><div><small>DESTINOS DA ARENA</small><b>ESCOLHA SEU SALÃO</b></div><span>DESLIZE PARA VER MAIS <span>›</span></span></div>
-<div class="lobbyTableRail" id="lobbyTableRail" aria-label="Mesas disponíveis"></div>
-<div class="lobbyQuickActions"><button data-page="practice"><span>🎯</span><b>TREINO</b></button><button data-page="shop-tables"><span>🛍️</span><b>LOJA DE MESAS</b></button><button data-page="events"><span>🏆</span><b>TORNEIOS</b></button><button data-page="missions"><span>🎁</span><b>RECOMPENSAS</b></button></div>
-<section class="lobbyModeGrid" aria-label="Modos principais"><button class="lobbyModeCard lobbyModePlay" id="tableEntry" type="button"><span class="lobbyModeIcon">🎱</span><strong>JOGAR</strong><small>PARTIDA CLÁSSICA</small><i>➜</i></button><button class="lobbyModeCard lobbyModeTournament" type="button" data-page="events"><span class="lobbyModeIcon">🏆</span><strong>TORNEIO</strong><small>ENTRE NA DISPUTA</small><i>➜</i></button><button class="lobbyModeCard lobbyModeOnline" type="button" data-page="friends"><span class="lobbyModeIcon">⚔️</span><strong>ONLINE</strong><small>JOGUE COM AMIGOS</small><i>➜</i></button><button class="lobbyModeCard lobbyModeEight" type="button" onclick="startEightBall()"><span class="lobbyModeIcon">8️⃣</span><strong>8 BALL</strong><small>REGRAS CLÁSSICAS</small><i>➜</i></button></section>
-<nav class="arenaBottomNav" aria-label="Navegação principal"><button data-page="home"><span>☰</span>MAIS</button><button data-page="shop"><span>🛒</span>LOJA</button><button data-page="cues"><span>🎱</span>TACOS</button><button data-page="friends"><span>⚔️</span>ONLINE</button><button data-page="profile"><span>👤</span>PERFIL</button></nav>
+</script></head><body><section id="gameCover"><img class="coverArt" src="capa-sinuca-br.svg" alt="Capa do jogo Sinuca BR"><div class="coverActions"><strong>CARREGANDO SINUCA BR</strong><div class="loadingTrack"><i></i></div><span>PREPARANDO A MESA...</span></div></section><section id="loginScreen"><div class="loginCard"><div class="loginBall">8</div><h1>SINUCA BR</h1><p>Entre ou crie sua conta para jogar</p><input id="authName" class="authField" type="text" maxlength="24" autocomplete="nickname" placeholder="Nome do jogador (para cadastro)"><input id="authEmail" class="authField" type="email" maxlength="120" autocomplete="email" placeholder="Seu e-mail"><input id="authPassword" class="authField" type="password" minlength="6" autocomplete="current-password" placeholder="Senha (mínimo 6 caracteres)"><button id="emailLogin" class="social guest">ENTRAR COM E-MAIL</button><button id="emailRegister" class="social guest">CRIAR CONTA</button><button id="emailReset" class="social" style="background:#263d49;color:#fff;border:1px solid #77909c">ESQUECI MINHA SENHA</button><button id="loginGuest" class="social" style="background:#34434a;color:#fff;border:1px solid #667780">ENTRAR COMO VISITANTE</button><small id="loginNotice">Sua conta será protegida pelo Firebase Authentication.</small></div></section><section id="mainMenu" aria-label="Lobby Sinuca BR">
+  <header class="menuHead">
+    <div class="menuBrand"><span class="menuBrandBall">8</span><span class="menuBrandText">SINUCA <b>BR</b><small>JOGUE · DESAFIE · CONQUISTE</small></span></div>
+    <div class="menuHeaderActions"><button id="menuCoins" type="button" data-page="shop" aria-label="Abrir loja e ver saldo">🪙 2.500</button><button id="menuSound" type="button" aria-label="Ativar ou silenciar sons">🔊 SOM</button></div>
+  </header>
+  <div class="lobbyWelcome">
+    <div class="welcomeCopy"><small>🎱 BEM-VINDO À ARENA</small><h1>SUA PRÓXIMA VITÓRIA COMEÇA AQUI</h1><p>Escolha um modo, desafie jogadores e conquiste seu espaço.</p></div>
+    <button class="lobbyRank" type="button" data-page="profile" aria-label="Abrir perfil do jogador"><span>👤</span><b>MEU PERFIL</b><small>VER PROGRESSO</small></button>
+  </div>
+  <div class="lobbyFeature">
+    <div class="lobbyFeatureArt"><div class="lobbyTableVisual"><span></span><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="lobbyFeatureGlow"></div><span class="featureBall featureBallOne">8</span><span class="featureBall featureBallTwo">3</span></div>
+    <div class="lobbyFeatureInfo"><small>🔥 MESA EM DESTAQUE</small><h2 id="lobbySelectedName">BRASIL</h2><p id="lobbySelectedDesc">Arena clássica · Partidas de 8 bolas</p><div class="lobbyFeatureActions"><button type="button" data-page="friends">JOGAR ONLINE <span>➜</span></button></div></div>
+  </div>
+  <div class="lobbySectionHead"><div><small>ESCOLHA COMO JOGAR</small><b>MODOS DE JOGO</b></div><span>TOQUE PARA ENTRAR</span></div>
+  <section class="lobbyModeGrid" aria-label="Modos principais">
+    <button class="lobbyModeCard lobbyModePlay" id="tableEntry" type="button"><span class="lobbyModeIcon">▶</span><strong>JOGAR</strong><small>PARTIDA CLÁSSICA</small><i>➜</i></button>
+    <button class="lobbyModeCard lobbyModeOnline" type="button" data-page="friends"><span class="lobbyModeIcon">🌐</span><strong>JOGAR ONLINE</strong><small>DESAFIE AMIGOS</small><i>➜</i></button>
+    <button class="lobbyModeCard lobbyModeTournament" type="button" data-page="events"><span class="lobbyModeIcon">🏆</span><strong>TORNEIOS</strong><small>DISPUTE PRÊMIOS</small><i>➜</i></button>
+    <button class="lobbyModeCard lobbyModeShop" type="button" data-page="shop"><span class="lobbyModeIcon">🛒</span><strong>LOJA</strong><small>TACOS E ITENS</small><i>➜</i></button>
+  </section>
+  <div class="lobbySectionHead lobbyTableHeading"><div><small>PERSONALIZE SUA PARTIDA</small><b>ESCOLHA SUA MESA</b></div><span>DESLIZE ›</span></div>
+  <div class="lobbyTableRail" id="lobbyTableRail" aria-label="Mesas disponíveis"></div>
+  <div class="lobbyQuickActions">
+    <button data-page="practice"><span>🎯</span><b>TREINO</b></button>
+    <button data-page="shop-tables"><span>🟦</span><b>MESAS</b></button>
+    <button data-page="missions"><span>🎁</span><b>RECOMPENSAS</b></button>
+    <button data-page="profile"><span>👤</span><b>PERFIL</b></button>
+  </div>
+  <nav class="arenaBottomNav" aria-label="Navegação principal"><button data-page="home"><span>☰</span>MAIS</button><button data-page="shop"><span>🛒</span>LOJA</button><button data-page="cues"><span>🎱</span>TACOS</button><button data-page="friends"><span>⚔️</span>ONLINE</button><button data-page="profile"><span>👤</span>PERFIL</button></nav>
 </section><div id="app"><div class="top"><div class="brand">🎱 SINUCA BR</div><div class="score" id="score">JOGADOR 1 · 0 TACADAS</div><div class="matchPlayerHud" aria-label="Placar da partida"><div class="matchPlayerCard active" id="playerOneCard"><span class="matchAvatar">🎱</span><span class="matchPlayerInfo"><b id="playerOneName">JOGADOR 1</b><small id="playerOneGroup">GRUPO ABERTO</small></span><strong id="playerOneScore">0</strong></div><div class="matchCenter"><small>PARTIDA</small><b id="matchTurnLabel">SUA VEZ</b><span id="matchBallCount">16 BOLAS</span></div><div class="matchPlayerCard" id="playerTwoCard"><span class="matchAvatar opponent">👤</span><span class="matchPlayerInfo"><b id="playerTwoName">ADVERSÁRIO</b><small id="playerTwoGroup">AGUARDANDO</small></span><strong id="playerTwoScore">0</strong></div></div><button id="openMenu">MENU</button><button id="gameSettings">CONFIG</button><button id="spinToggle">EFEITO</button><button id="replayButton" onclick="startReplay()">REPETIR</button></div><canvas id="game" width="1280" height="720"></canvas><footer id="hudline">Arraste para trás da bola branca para mirar e controlar a força.</footer><div id="hub"><button data-panel="home">MENU</button><button data-panel="shop">LOJA</button><button data-panel="cues">MEUS TACOS</button><button data-panel="profile">PERFIL</button><button data-panel="friends">JOGAR COM AMIGOS</button><button data-panel="practice">TREINO</button><button data-panel="missions">MISSÕES</button></div><div id="panel"><button class="close" id="closePanel">← VOLTAR AO MENU</button><div id="panelContent"></div></div><div id="powerBox" aria-label="Puxe para definir a força"><div id="powerFill"></div><div id="powerKnob"></div></div><div id="powerLabel">FORÇA</div><div id="spinControl" aria-label="Controle de efeito"><strong>EFEITO DA BOLA</strong><div id="spinPad"><i id="spinDot"></i></div><small id="spinValue">Centro · sem efeito</small><button id="spinApply">APLICAR</button></div></div>
 <script>
 (()=>{const c=document.getElementById('game');let g=c.getContext('2d');const W=1280,H=720,T={x:66,y:56,w:1148,h:608},R=17,pockets=[],balls=[];let panelReturnToMenu=false,aim=null,aiming=false,powerDragging=false,shots=0,moving=false,trail=[],powerPct=0,ballInHand=false,shotActive=false,shotHadContact=false,shotRailAfterContact=false,firstHit=null,shotPocketed=[],shotLowestAtStart=null,playerTurn=1,ballGroup=null,matchWinner=null,replayFrames=[],replayMode=false,replayIndex=0,replayTick=0,pocketFx=[],practiceMode='',practiceScore=0,coins=Math.max(0,localStorage.getItem('sinuca_demo_coins')===null?2500:(Number.isFinite(Number(localStorage.getItem('sinuca_demo_coins')))?Number(localStorage.getItem('sinuca_demo_coins')):2500)),selectedCue=(localStorage.getItem('sinuca_selected_cue')||'Taco Clássico'),playerName=(localStorage.getItem('sinuca_player_name')||'Jogador 1'),selectedAvatar=(localStorage.getItem('sinuca_avatar')||'👩🏻‍🎤'),onlineSocket=null,onlineRole=null,onlineCode='',serverTurnSeat=0,onlinePlaybackFrames=[],onlinePlaybackIndex=0,onlinePlaybackAccumulator=0,onlinePlaybackFrameMs=33,onlinePlayback=false,onlinePlaybackReady=false,onlinePlaybackExpectedFrames=0,pendingOnlineFinalState=[];const SERVER_URL='wss://sinuca2d-online.onrender.com',API_URL=SERVER_URL.replace(/^wss:/,'https:').replace(/^ws:/,'http:');let onlineToken='',onlineTokenResolver=null,onlineTokenPromise=null,onlineConnecting=null;
