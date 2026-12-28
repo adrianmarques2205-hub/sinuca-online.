@@ -621,6 +621,129 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 @media(max-height:500px) and (orientation:landscape){
   #game{width:min(96vw,1200px,calc((100dvh - 86px)*1.7777778));max-height:none;height:auto}
 }
+
+
+/* SINUCA BR 2.4.1 — layout consolidado: cada área ocupa seu próprio espaço. */
+#mainMenu{
+  display:none;position:fixed;inset:0;z-index:9000;
+  width:100%;max-width:none;height:100dvh;min-height:100dvh;
+  margin:0;padding:max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));
+  box-sizing:border-box;overflow-x:hidden;overflow-y:auto;
+  flex-direction:column;align-items:center;justify-content:flex-start;
+  gap:12px;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;
+}
+#mainMenu>*{position:relative;flex:0 0 auto;min-width:0;max-width:1040px}
+#mainMenu .menuHead,#mainMenu .lobbyWelcome,#mainMenu .lobbyFeature,
+#mainMenu .lobbySectionHead,#mainMenu .lobbyTableRail,#mainMenu .lobbyQuickActions,
+#mainMenu .lobbyModeGrid,#mainMenu .arenaBottomNav{width:100%;margin:0}
+#mainMenu .menuHead{display:flex;flex-flow:row wrap;align-items:center;justify-content:space-between;gap:8px;min-height:48px}
+#mainMenu .lobbyWelcome{display:flex;flex-flow:row wrap;align-items:center;justify-content:space-between;gap:12px;padding:4px 2px}
+#mainMenu .lobbyWelcome>div{flex:1 1 190px;min-width:0}
+#mainMenu .lobbyRank{flex:0 0 auto;max-width:100%}
+#mainMenu .lobbyFeature{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);align-items:stretch;gap:0;min-width:0}
+#mainMenu .lobbyFeatureArt,#mainMenu .lobbyFeatureInfo{min-width:0}
+#mainMenu .lobbyFeatureInfo{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:8px}
+#mainMenu .lobbyFeatureInfo h2,#mainMenu .lobbyFeatureInfo p{margin:0}
+#mainMenu .lobbyFeatureActions{display:flex;flex-flow:row wrap;gap:8px;width:100%}
+#mainMenu .lobbyFeatureActions button{flex:0 1 auto;min-width:0}
+#mainMenu .lobbySectionHead{display:flex;flex-flow:row wrap;align-items:end;justify-content:space-between;gap:8px}
+#mainMenu .lobbyTableRail{display:flex;flex-flow:row nowrap;align-items:stretch;gap:10px;overflow-x:auto;overflow-y:hidden;max-width:100%;touch-action:pan-x;overscroll-behavior-x:contain}
+#mainMenu .lobbyTableCard{position:relative;flex:0 0 124px;min-width:0}
+#mainMenu .lobbyQuickActions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch;gap:9px}
+#mainMenu .lobbyQuickActions button{display:flex;position:relative;min-width:0;min-height:58px;flex-direction:column;align-items:center;justify-content:center;gap:5px;white-space:normal;text-align:center}
+#mainMenu .lobbyModeGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch;gap:10px}
+#mainMenu .lobbyModeCard{position:relative;display:grid;min-width:0;min-height:94px;grid-template-columns:36px minmax(0,1fr) 16px;grid-template-rows:auto auto;align-items:center;gap:5px 8px;overflow:hidden}
+#mainMenu .lobbyModeIcon{grid-column:1;grid-row:1/3}
+#mainMenu .lobbyModeCard strong{grid-column:2;grid-row:1;min-width:0;overflow-wrap:anywhere}
+#mainMenu .lobbyModeCard small{grid-column:2;grid-row:2;min-width:0;overflow-wrap:anywhere}
+#mainMenu .lobbyModeCard i{grid-column:3;grid-row:1/3}
+#mainMenu .arenaBottomNav{position:sticky;bottom:0;z-index:5;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:stretch;gap:6px;margin-top:auto}
+#mainMenu .arenaBottomNav button{display:flex;position:relative;min-width:0;min-height:48px;flex-direction:column;align-items:center;justify-content:center;gap:3px;white-space:normal;text-align:center}
+#mainMenu button{max-width:100%;overflow-wrap:anywhere;touch-action:manipulation}
+#mainMenu .menuGrid{display:none!important}
+
+/* Cada página interna ocupa uma tela própria; cartões e ações nunca se empilham por cima. */
+#panel{
+  position:fixed;inset:0;z-index:10000;width:100%;height:100dvh;max-width:none;max-height:none;
+  margin:0;transform:none;box-sizing:border-box;overflow-x:hidden;overflow-y:auto;
+  padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+  overscroll-behavior:contain;touch-action:pan-y;
+}
+#panel .close{position:sticky;top:0;float:none;display:block;width:max-content;max-width:100%;min-height:42px;margin:0 auto 14px 0}
+#panelContent{
+  display:block;position:relative;clear:both;width:min(100%,760px);min-height:0;
+  margin:0 auto 24px;padding:clamp(12px,3vw,24px);box-sizing:border-box;
+  overflow:visible;isolation:isolate;
+}
+#panelContent>*{position:relative;max-width:100%;min-width:0;box-sizing:border-box}
+#panelContent h2{display:block;margin:0 0 14px;line-height:1.2;overflow-wrap:anywhere}
+#panelContent h3{display:block;margin:18px 0 10px;line-height:1.25}
+#panelContent p{display:block;margin:8px 0 14px;line-height:1.5;overflow-wrap:anywhere}
+#panelContent>button:not(.tile),#panelContent>.shopAction{
+  display:block;width:100%;min-height:44px;margin:10px 0;white-space:normal;line-height:1.25;
+}
+#panelContent .grid,#panelContent .shopGrid,#panelContent .cueShopGrid,
+#panelContent .storeGrid,#panelContent .profileStats,#panelContent .profileAvatars{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;
+  gap:10px;width:100%;margin:12px 0;
+}
+#panelContent .grid>* ,#panelContent .shopGrid>* ,#panelContent .cueShopGrid>*,
+#panelContent .storeGrid>*{position:relative;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:8px;min-width:0;max-width:100%;height:auto;overflow-wrap:anywhere}
+#panelContent .tile{min-height:0;padding:12px;white-space:normal;line-height:1.4;text-align:left}
+#panelContent .tile button,#panelContent .shopPack button,
+#panelContent .storeCard button{display:block;width:100%;min-height:42px;margin-top:auto;white-space:normal}
+#panelContent input,#panelContent select,#panelContent textarea{display:block;width:100%;max-width:100%;min-height:42px;margin:8px 0;box-sizing:border-box}
+#panelContent label{display:block;max-width:100%;margin:8px 0;overflow-wrap:anywhere}
+#panelContent .shopTabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;margin:14px 0}
+#panelContent .shopTabs button{min-width:0;min-height:42px;padding:7px 4px;white-space:normal}
+#panelContent .profileHero{display:grid;grid-template-columns:70px minmax(0,1fr) auto;gap:10px;align-items:center}
+#panelContent .profileStats article{min-width:0}
+#panelContent .storeCard,#panelContent .shopPack{min-width:0;overflow:hidden}
+#panelContent button{position:relative;max-width:100%;overflow-wrap:anywhere;touch-action:manipulation}
+#app{position:relative;min-width:0;width:100%;box-sizing:border-box}
+#app .top{max-width:100%;min-width:0}
+#game{flex-shrink:0;max-width:100%;height:auto}
+@media(max-width:680px){
+  #mainMenu{gap:10px;padding-left:12px;padding-right:12px}
+  #mainMenu .lobbyFeature{grid-template-columns:minmax(0,1fr);min-height:0}
+  #mainMenu .lobbyFeatureArt{min-height:clamp(112px,19vh,170px)}
+  #mainMenu .lobbyFeatureInfo{padding:12px 14px 14px}
+  #mainMenu .lobbyQuickActions{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #mainMenu .lobbyModeGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  #mainMenu .lobbyModeCard{min-height:82px;padding:10px!important}
+  #mainMenu .arenaBottomNav{grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
+  #mainMenu .arenaBottomNav button{font-size:9px;padding:5px 2px}
+  #panelContent .grid,#panelContent .shopGrid,#panelContent .cueShopGrid,#panelContent .storeGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+}
+@media(max-width:380px){
+  #mainMenu .menuHead{gap:5px}
+  #mainMenu .menuHead button{padding:6px 8px;font-size:10px}
+  #mainMenu .lobbyWelcome{align-items:flex-start}
+  #mainMenu .lobbyRank{min-width:0}
+  #mainMenu .lobbyQuickActions{gap:6px}
+  #mainMenu .lobbyModeCard{grid-template-columns:30px minmax(0,1fr) 12px;gap:4px;padding:8px!important}
+  #mainMenu .lobbyModeIcon{width:30px;height:30px;font-size:19px}
+  #panelContent .grid,#panelContent .shopGrid,#panelContent .cueShopGrid,#panelContent .storeGrid{grid-template-columns:minmax(0,1fr)}
+  #panelContent .profileHero{grid-template-columns:54px minmax(0,1fr)}
+  #panelContent .profileWallet{grid-column:1/-1}
+}
+@media(max-height:620px){
+  #mainMenu{gap:8px}
+  #mainMenu .lobbyWelcome,#mainMenu .lobbyQuickActions{display:none}
+  #mainMenu .lobbyFeature{min-height:110px}
+  #mainMenu .lobbyFeatureArt{min-height:110px}
+  #mainMenu .lobbyModeCard{min-height:68px}
+}
+@media(max-height:500px) and (orientation:landscape){
+  #mainMenu{overflow-y:auto;gap:7px}
+  #mainMenu .lobbyWelcome,#mainMenu .lobbyQuickActions{display:flex}
+  #mainMenu .lobbyQuickActions{display:grid}
+  #mainMenu .lobbyFeature{grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:100px}
+  #mainMenu .lobbyFeatureArt{min-height:100px}
+  #mainMenu .lobbyModeGrid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  #mainMenu .lobbyModeCard{min-height:62px}
+}
+
 </style><script>
 (function(){
   var shown=false;
