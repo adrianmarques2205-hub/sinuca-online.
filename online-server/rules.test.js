@@ -1,6 +1,12 @@
 'use strict';
 const assert = require('node:assert/strict');
 const { resolveShot } = require('./rules');
+const fs = require('node:fs');
+const serverSource = fs.readFileSync(__dirname + '/server.js','utf8');
+for (const field of ['qw','qx','qy','qz']) {
+  const marker = field + ':Number.isFinite(b.' + field + ')';
+  assert.equal(serverSource.split(marker).length - 1, 2, 'quaternion ' + field + ' deve ser transmitido no estado final e nos quadros online');
+}
 
 function shot(mode, firstHit, events, pocketed = []) {
   const ballsBefore = [{ n: 0 }, { n: 1 }, { n: 2 }, { n: 9 }];
