@@ -604,6 +604,23 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 @media(max-width:680px){#mainMenu .lobbyModeGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#mainMenu .lobbyModeCard{min-height:88px;padding:10px!important}#mainMenu .lobbyFeature{grid-template-columns:1fr}#mainMenu .lobbyFeatureArt{min-height:118px}#mainMenu .lobbyFeatureInfo{padding:11px 13px 13px}#mainMenu .lobbyWelcome p{max-width:230px;line-height:1.35}}
 @media(max-height:560px) and (orientation:landscape){#mainMenu{gap:6px!important;padding-top:6px!important}#mainMenu .lobbyWelcome{padding:0 5px}#mainMenu .lobbyFeature{min-height:112px;grid-template-columns:1fr 1fr}#mainMenu .lobbyFeatureArt{min-height:112px}#mainMenu .lobbyModeCard{min-height:62px;padding:6px!important}#mainMenu .lobbyTableCard{min-height:72px}#mainMenu .lobbyTableCard .lobbyMiniTable{height:32px}}
 
+
+/* Mantém a proporção real do canvas em telas estreitas e em paisagem.
+   A largura é limitada pela altura disponível, evitando deformar a mesa. */
+#game{
+  display:block;
+  width:min(96vw,1200px,calc((100dvh - 130px)*1.7777778));
+  height:auto;
+  max-height:none;
+  aspect-ratio:16/9;
+  object-fit:fill;
+}
+@media(max-width:480px){
+  #game{width:min(96vw,1200px,calc((100dvh - 170px)*1.7777778));max-height:none}
+}
+@media(max-height:500px) and (orientation:landscape){
+  #game{width:min(96vw,1200px,calc((100dvh - 86px)*1.7777778));max-height:none;height:auto}
+}
 </style><script>
 (function(){
   var shown=false;
