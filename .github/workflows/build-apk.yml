@@ -72,7 +72,15 @@ jobs:
           const norm = Math.hypot(q.qw,q.qx,q.qy,q.qz);
           assert.ok(Math.abs(norm-1)<1e-9,'quaternion deve permanecer normalizado');
           assert.ok(Math.abs(q.qy)>0.0001,'movimento deve atualizar rotação 3D');
-          console.log('Teste físico 3D aprovado:',{qw:q.qw,qx:q.qx,qy:q.qy,qz:q.qz});
+          const collision = stepPhysics([
+            {n:0,x:500,y:360,vx:360,vy:80,sideSpin:0,followSpin:0},
+            {n:1,x:534,y:366,vx:0,vy:0,sideSpin:0,followSpin:0}
+          ],1/120);
+          assert.ok(collision.events.some(e=>e.type==='collision'),'deve detectar colisão entre bolas');
+          assert.ok(collision.balls.some(b=>b.n===1&&Math.abs(b.sideSpin)>0.0001),'colisão fora do centro deve transferir efeito lateral');
+          const slow = stepPhysics([{n:0,x:390,y:360,vx:0.3,vy:0}],1/120);
+          assert.equal(slow.balls[0].vx,0,'bola abaixo da velocidade mínima deve parar');
+          console.log('Testes de rolamento, colisão com efeito e desaceleração aprovados:',{quaternion:q,collisionSpin:collision.balls.map(b=>({n:b.n,sideSpin:b.sideSpin})),slow:slow.balls[0].vx});
           NODE
       - name: Validate 2.4 texture assets
         run: |
