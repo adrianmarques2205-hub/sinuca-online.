@@ -99,6 +99,8 @@ jobs:
           if not all(checks.values()):
               raise SystemExit('AUDIT ERROR: regra offline de sinuca incompleta')
           PY
+      - name: Validate authoritative online rules
+        run: node online-server/rules.test.js
       - name: Validate aim vector and responsive canvas geometry
         run: |
           node <<'NODE'
