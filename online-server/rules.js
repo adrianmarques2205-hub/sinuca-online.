@@ -43,8 +43,9 @@ function resolveShot({ mode = '8ball', ballsBefore, simulation, group = null, sh
     }
     if (pocketed.includes(8)) {
       const effectiveGroup = group == null ? (nextGroup == null ? null : (shooterSeat === 0 ? nextGroup : opposite(nextGroup))) : shooterGroup;
+      const ownBeforeEight = effectiveGroup == null ? [] : remainingBefore.filter(b => groupForBall(b.n) === effectiveGroup);
       const ownRemaining = effectiveGroup == null ? [] : remainingAfter.filter(b => groupForBall(b.n) === effectiveGroup);
-      const legalEight = !foul && effectiveGroup !== null && ownRemaining.length === 0;
+      const legalEight = !foul && effectiveGroup !== null && ownBeforeEight.length === 0 && ownRemaining.length === 0;
       if (!legalEight) foul = true;
       winnerSeat = legalEight ? shooterSeat : 1 - shooterSeat;
     }
