@@ -90,6 +90,16 @@ jobs:
             echo "Texture validada: $asset ($(wc -c < "app/src/main/assets/textures/$asset") bytes)"
           done
           grep -F 'sinuca-version" content="2.4' app/src/main/assets/index.html
+      - name: Validate new cover and launcher icon
+        run: |
+          test -s app/src/main/assets/capa-sinuca-br.svg
+          grep -q '<svg' app/src/main/assets/capa-sinuca-br.svg
+          grep -q 'SINUCA BR' app/src/main/assets/capa-sinuca-br.svg
+          test -s app/src/main/res/drawable/ic_launcher.xml
+          grep -q '<vector' app/src/main/res/drawable/ic_launcher.xml
+          grep -q 'android:pathData' app/src/main/res/drawable/ic_launcher.xml
+          grep -q 'capa-sinuca-br.svg' app/src/main/assets/index.html
+          echo 'Capa e ícone do Sinuca BR validados.'
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
       - name: Validate APK package and signature
