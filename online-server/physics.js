@@ -146,8 +146,11 @@ function stepPhysics(input, dt = FIXED_DT, options = {}) {
         const friction = Math.max(-Math.abs(impulse) * 0.22, Math.min(Math.abs(impulse) * 0.22, -tangent * 0.10 + english));
         a.vx -= friction * tx; a.vy -= friction * ty;
         b.vx += friction * tx; b.vy += friction * ty;
-        a.sideSpin = (Number(a.sideSpin) || 0) * 0.72;
-        b.sideSpin = (Number(b.sideSpin) || 0) * 0.72;
+        const spinTransfer = Math.max(-0.22, Math.min(0.22, friction * 0.0025));
+        a.sideSpin = Math.max(-1, Math.min(1, (Number(a.sideSpin) || 0) - spinTransfer));
+        b.sideSpin = Math.max(-1, Math.min(1, (Number(b.sideSpin) || 0) + spinTransfer));
+        a.sideSpin *= 0.72;
+        b.sideSpin *= 0.72;
         events.push({ type: 'collision', a: a.n, b: b.n });
       }
     }
