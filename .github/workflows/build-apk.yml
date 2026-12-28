@@ -82,6 +82,23 @@ jobs:
           assert.equal(slow.balls[0].vx,0,'bola abaixo da velocidade mínima deve parar');
           console.log('Testes de rolamento, colisão com efeito e desaceleração aprovados:',{quaternion:q,collisionSpin:collision.balls.map(b=>({n:b.n,sideSpin:b.sideSpin})),slow:slow.balls[0].vx});
           NODE
+      - name: Validate offline 8-ball and 9-ball foul rules
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          html = Path('app/src/main/assets/index.html').read_text(encoding='utf-8')
+          checks = {
+              'shot starts with rail flag reset': 'shotRailAfterContact=false;shotLowestAtStart=' in html,
+              'rail contact only counts after cue contact': html.count('if(shotActive&&shotHadContact)shotRailAfterContact=true;') == 4,
+              '8-ball foul requires rail or pocket after contact': "(!shotRailAfterContact&&shotPocketed.length===0)" in html,
+              '9-ball foul requires rail or pocket after contact': "firstHit!==lowest||ballInHand||(!shotRailAfterContact&&shotPocketed.length===0)" in html,
+              'early 8-ball on foul ends match': "if(sunk.includes(8)){matchWinner=playerTurn;" in html,
+          }
+          for name, passed in checks.items():
+              print(('PASS' if passed else 'FAIL') + ': ' + name)
+          if not all(checks.values()):
+              raise SystemExit('AUDIT ERROR: regra offline de sinuca incompleta')
+          PY
       - name: Validate 2.4 texture assets
         run: |
           for asset in cloth-felt.svg walnut-wood.svg ball-clearcoat.svg cue-weave.svg; do
