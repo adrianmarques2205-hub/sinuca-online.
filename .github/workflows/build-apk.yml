@@ -145,6 +145,31 @@ jobs:
           assert.ok(!html.includes('coins=d.coins||coins'),'saldo zero não pode ser substituído pelo saldo antigo');
           console.log('Saldo zero, preservação de saldo ausente e ações da loja validados.');
           NODE
+      - name: Validate shop catalog identifiers
+        run: |
+          node <<'NODE'
+          const assert = require('node:assert/strict');
+          const vm = require('node:vm');
+          const fs = require('node:fs');
+          const html = fs.readFileSync('app/src/main/assets/index.html','utf8');
+          const server = fs.readFileSync('online-server/server.js','utf8');
+          const helper = html.match(/function storeItemId\(name\)\{[^}]+\}/);
+          assert.ok(helper,'normalizador de IDs da loja deve existir no cliente');
+          const normalize = name => vm.runInNewContext(helper[0]+';storeItemId('+JSON.stringify(name)+')');
+          const expected = new Map([
+            ['Taco Clássico','taco_classico'],['Bordô Premium','bordo_premium'],
+            ['Japão','japao'],['México','mexico'],['França','franca'],
+            ['Reino Unido','reino_unido']
+          ]);
+          for (const [name,id] of expected) assert.equal(normalize(name),id,'ID divergente para '+name);
+          const shared = String.raw`name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()`;
+          assert.equal(server.split(shared).length-1,3,'as três categorias do catálogo do servidor devem usar o mesmo normalizador Unicode');
+          for (const name of ['buyCloth','buyTable','chooseCue','upgradeCue']) {
+            assert.ok(html.includes('async function '+name+'('),'ação da loja deve ser async: '+name);
+            assert.ok(!html.includes('async async function '+name+'('),'declaração async duplicada: '+name);
+          }
+          console.log('IDs Unicode e funções assíncronas da loja validados.');
+          NODE
       - name: Validate 2.4 texture assets
         run: |
           for asset in cloth-felt.svg walnut-wood.svg ball-clearcoat.svg cue-weave.svg; do
