@@ -126,6 +126,27 @@ jobs:
             'canvas deve limitar largura pela altura sem distorcer a proporção');
           console.log('Vetores cardinais/diagonais e geometria responsiva do canvas aprovados.');
           NODE
+      - name: Validate shop balance and purchase controls
+        run: |
+          node <<'NODE'
+          const assert = require('node:assert/strict');
+          const vm = require('node:vm');
+          const fs = require('node:fs');
+          const html = fs.readFileSync('app/src/main/assets/index.html','utf8');
+          const match = html.match(/function updateCoinsFromServer\(value\)\{[\s\S]*?\}/);
+          assert.ok(match,'helper de saldo do servidor deve existir');
+          const context = {Number};
+          vm.runInNewContext('let coins=2500;'+match[0]+';updateCoinsFromServer(0);if(coins!==0)throw Error("saldo zero foi ignorado");updateCoinsFromServer(undefined);if(coins!==0)throw Error("saldo ausente alterou o valor");updateCoinsFromServer(-50);if(coins!==0)throw Error("saldo negativo não foi limitado");updateCoinsFromServer("125");if(coins!==125)throw Error("saldo numérico não foi atualizado")',context);
+          for (const name of ['buyCloth','buyTable','chooseCue','upgradeCue']) {
+            assert.match(html,new RegExp('window\\.'+name+'='+name+';'),'ação da loja '+name+' deve estar exposta');
+          }
+          assert.match(html,/onclick="buyCloth\\\('/,'botão de pano deve chamar a compra/equipamento');
+          assert.match(html,/onclick="buyTable\\\('/,'botão de mesa deve chamar a compra/equipamento');
+          assert.match(html,/onclick="chooseCue\\\('/,'botão de taco deve chamar a compra/equipamento');
+          assert.match(html,/onclick="showPanel\\\(\\\\'shop-(cues|cloths|tables)\\\\'\\\)"/,'abas da loja devem navegar entre categorias');
+          assert.equal((html.match(/coins=d\\.coins\\|\\|coins/g)||[]).length,0,'saldo zero não pode ser substituído pelo saldo antigo');
+          console.log('Saldo zero, preservação de saldo ausente e ações de compra/equipamento validados.');
+          NODE
       - name: Validate 2.4 texture assets
         run: |
           for asset in cloth-felt.svg walnut-wood.svg ball-clearcoat.svg cue-weave.svg; do
